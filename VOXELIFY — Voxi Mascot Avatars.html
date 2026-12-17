@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d181e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VOXELIFY" />
+  <title>VOXELIFY — Воксельный музыкальный плеер</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Пиксельные и моноширинные шрифты Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #1d181e;
+      --bg-panel: #282128;
+      --surface: #3a313b;
+      --surface-light: #4c404d;
+      --accent: #e08982;
+      --accent-dark: #a65752;
+      --accent-light: #f4b2ac;
+      --accent-2: #82b37d;
+      --accent-2-dark: #517d4c;
+      --lavender: #7c7191;
+      --cream: #f0e9df;
+      --muted: #a89ca8;
+      --shadow-hard: #120e13;
+      --bg-overlay: 0.72;
+      --bg-blur: 4px;
+    }
+
+    /* Темы оформления */
+    [data-theme="rain"] {
+      --bg-deep: #131a24;
+      --bg-panel: #1b2432;
+      --surface: #253246;
+      --surface-light: #354761;
+      --accent: #6da7e0;
+      --accent-dark: #3f6f9e;
+      --accent-light: #a2cbf2;
+      --accent-2: #6cd4b8;
+      --accent-2-dark: #3b8a75;
+      --lavender: #7b8ec2;
+      --cream: #e8eef5;
+      --muted: #93a6bd;
+      --shadow-hard: #0b0f16;
+    }
+
+    [data-theme="sunset"] {
+      --bg-deep: #211514;
+      --bg-panel: #2d1d1b;
+      --surface: #402926;
+      --surface-light: #573834;
+      --accent: #f0975b;
+      --accent-dark: #b3622d;
+      --accent-light: #f7bf99;
+      --accent-2: #e8c166;
+      --accent-2-dark: #9e7f34;
+      --lavender: #c27b88;
+      --cream: #f5ebe1;
+      --muted: #bfa595;
+      --shadow-hard: #140b0a;
+    }
+
+    [data-theme="cyber"] {
+      --bg-deep: #110d1a;
+      --bg-panel: #1a1426;
+      --surface: #271e38;
+      --surface-light: #3b2d54;
+      --accent: #ff5ca8;
+      --accent-dark: #a82c66;
+      --accent-light: #ff99c9;
+      --accent-2: #3ee8d2;
+      --accent-2-dark: #1d9686;
+      --lavender: #9b6dff;
+      --cream: #f2edff;
+      --muted: #a194bf;
+      --shadow-hard: #09060f;
+    }
+
+    [data-theme="forest"] {
+      --bg-deep: #141c16;
+      --bg-panel: #1d2920;
+      --surface: #2a3b2e;
+      --surface-light: #3c5442;
+      --accent: #82b37d;
+      --accent-dark: #4f7a4a;
+      --accent-light: #b0d9ac;
+      --accent-2: #d9b86c;
+      --accent-2-dark: #917638;
+      --lavender: #7c9e87;
+      --cream: #edf2eb;
+      --muted: #98b09c;
+      --shadow-hard: #0c120d;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 2px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: var(--cream);
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    /* Слой фоновых обоев */
+    #customBgLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(var(--bg-blur));
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    #customBgOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-color: var(--bg-deep);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: var(--bg-overlay);
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', cursive;
+    }
+
+    /* Воксельные объёмные карточки */
+    .voxel-card {
+      background-color: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+      border: 2px solid var(--surface-light);
+      box-shadow:
+        inset 2px 2px 0px rgba(240, 233, 223, 0.06),
+        inset -2px -2px 0px rgba(18, 14, 19, 0.5),
+        4px 4px 0px var(--shadow-hard);
+    }
+
+    .voxel-surface {
+      background-color: var(--surface);
+      border: 2px solid var(--surface-light);
+      box-shadow:
+        inset 2px 2px 0px rgba(240, 233, 223, 0.06),
+        inset -2px -2px 0px rgba(18, 14, 19, 0.45),
+        3px 3px 0px var(--shadow-hard);
+    }
+
+    /* Воксельные кнопки */
+    .voxel-btn {
+      background-color: var(--surface);
+      border: 2px solid var(--surface-light);
+      color: var(--cream);
+      box-shadow:
+        inset 2px 2px 0px rgba(240, 233, 223, 0.12),
+        inset -2px -2px 0px rgba(18, 14, 19, 0.45),
+        2px 2px 0px var(--shadow-hard);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .voxel-btn:hover {
+      background-color: var(--surface-light);
+    }
+
+    .voxel-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow:
+        inset 2px 2px 0px rgba(18, 14, 19, 0.45),
+        1px 1px 0px var(--shadow-hard);
+    }
+
+    .voxel-btn-accent {
+      background-color: var(--accent);
+      border: 2px solid var(--accent-light);
+      color: #161117;
+      font-weight: 700;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.35),
+        inset -2px -2px 0px var(--accent-dark),
+        2px 2px 0px var(--shadow-hard);
+    }
+
+    .voxel-btn-accent:hover {
+      filter: brightness(1.06);
+    }
+
+    .voxel-btn-accent2 {
+      background-color: var(--accent-2);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      color: #161117;
+      font-weight: 700;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.3),
+        inset -2px -2px 0px var(--accent-2-dark),
+        2px 2px 0px var(--shadow-hard);
+    }
+
+    .voxel-input {
+      background-color: rgba(16, 12, 18, 0.82);
+      border: 2px solid var(--surface-light);
+      color: var(--cream);
+      box-shadow: inset 2px 2px 0px rgba(0, 0, 0, 0.5);
+      outline: none;
+    }
+
+    .voxel-input:focus {
+      border-color: var(--accent);
+    }
+
+    .nav-active {
+      background-color: var(--surface-light);
+      border-color: var(--accent);
+      color: var(--cream);
+      box-shadow:
+        inset 4px 0px 0px var(--accent-2),
+        2px 2px 0px var(--shadow-hard);
+    }
+
+    /* Узкий правый рейл в стиле референса */
+    .voxel-rail-btn {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Hero-баннер раздела в стиле референса */
+    .hero-banner {
+      background:
+        linear-gradient(125deg, color-mix(in srgb, var(--surface-light) 70%, transparent), color-mix(in srgb, var(--bg-panel) 88%, transparent) 60%, color-mix(in srgb, var(--accent) 28%, transparent)),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 16px);
+    }
+
+    /* Drag & Drop */
+    .drag-over-row {
+      border-top: 3px solid var(--accent-2) !important;
+    }
+    .drag-over-playlist {
+      border-color: var(--accent-2) !important;
+      background-color: var(--surface-light) !important;
+      box-shadow: inset 3px 0px 0px var(--accent-2), 2px 2px 0px var(--shadow-hard);
+    }
+
+    /* Скроллбар */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(16, 12, 18, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--surface-light);
+      border: 2px solid rgba(16, 12, 18, 0.8);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--lavender);
+    }
+
+    /* Слайдеры */
+    input[type="range"].voxel-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(16, 12, 18, 0.8);
+      border: 2px solid var(--surface-light);
+      height: 10px;
+      cursor: pointer;
+    }
+    input[type="range"].voxel-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 16px;
+      background: var(--accent);
+      border: 2px solid var(--accent-light);
+      box-shadow: 1px 1px 0px var(--shadow-hard);
+    }
+
+    .pixel-art-shadow {
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.16),
+        inset -2px -2px 0px rgba(0, 0, 0, 0.45),
+        3px 3px 0px var(--shadow-hard);
+    }
+
+    /* Воксельная рамка для обложек альбомов */
+    .voxel-cover-frame {
+      position: relative;
+      background-color: #161117;
+      border: 2px solid var(--surface-light);
+      padding: 2px;
+      box-shadow:
+        inset 1px 1px 0px rgba(240, 233, 223, 0.18),
+        inset -1px -1px 0px rgba(18, 14, 19, 0.7),
+        2px 2px 0px var(--shadow-hard);
+      overflow: hidden;
+    }
+
+    .voxel-cover-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tag-chip {
+      border: 1px solid var(--surface-light);
+      background: rgba(16, 12, 18, 0.5);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tag-chip.active {
+      border-color: var(--accent);
+      color: var(--cream);
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    /* Активная строка LRC караоке */
+    .lrc-line {
+      padding: 2px 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .lrc-line:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .lrc-line.active {
+      color: var(--accent);
+      font-weight: 700;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border-left: 3px solid var(--accent);
+    }
+
+    /* Мини-плеер */
+    #miniPlayer {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 65;
+      width: 280px;
+    }
+
+    /* Подсветка drag & drop файлов на всё окно */
+    #fileDropOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(18, 14, 19, 0.85);
+      border: 4px dashed var(--accent-2);
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col select-none">
+  <!-- Слои пользовательского фона -->
+  <div id="customBgLayer"></div>
+  <div id="customBgOverlay"></div>
+
+  <!-- Основной каркас приложения -->
+  <div class="app-shell h-screen flex flex-col">
+
+    <!-- Верх + центр: Сайдбар | Контент | Правая панель (Текст / Эквалайзер) -->
+    <div class="flex-1 flex overflow-hidden p-2 sm:p-3 gap-3 pb-2">
+
+      <!-- Боковая панель -->
+      <aside id="sidebar" class="voxel-card w-60 flex-shrink-0 hidden md:flex flex-col p-3 gap-3 overflow-y-auto">
+        <!-- Декоративные точки окна + логотип -->
+        <div class="flex flex-col gap-2.5 pb-3 border-b-2 border-[var(--surface)]">
+          <div class="flex items-center gap-1.5 px-0.5">
+            <span class="w-2.5 h-2.5 bg-[#e08982] border border-black/50 inline-block"></span>
+            <span class="w-2.5 h-2.5 bg-[#e8c166] border border-black/50 inline-block"></span>
+            <span class="w-2.5 h-2.5 bg-[#82b37d] border border-black/50 inline-block"></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-[var(--accent)] border-2 border-[var(--accent-light)] flex items-center justify-center pixel-art-shadow flex-shrink-0 overflow-hidden">
+              <svg width="28" height="28" viewBox="0 0 16 16" fill="none" style="shape-rendering:crispEdges">
+                <!-- Маскот VOXELIFY: чистый куб-логотип без наушников -->
+                <rect x="2" y="2" width="12" height="12" fill="#161117"/>
+                <rect x="3" y="3" width="10" height="5" fill="#82b37d"/>
+                <rect x="3" y="9" width="5" height="4" fill="#7c7191"/>
+                <rect x="8" y="9" width="5" height="4" fill="#f0e9df"/>
+                <rect x="5" y="5" width="2" height="2" fill="#161117"/>
+                <rect x="9" y="5" width="2" height="2" fill="#161117"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-pixel text-sm text-[var(--cream)] tracking-wider leading-none">VOXELIFY</h1>
+              <p class="text-[10px] text-[var(--muted)] mt-1">spotify-style cube</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Поиск в сайдбаре (как на референсе) -->
+        <div class="relative">
+          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] font-pixel text-[10px]">&gt;</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Поиск трека..."
+            class="voxel-input w-full pl-7 pr-2.5 py-1.5 text-xs text-[var(--cream)] placeholder-[var(--muted)]"
+          />
+        </div>
+
+        <!-- Навигация -->
+        <nav class="flex flex-col gap-1">
+          <span class="font-pixel text-[9px] text-[var(--muted)] px-1 mb-0.5 tracking-widest">MENU</span>
+          <button data-view="home" class="nav-btn voxel-btn nav-active flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--accent)]"><path fill="currentColor" d="M3 1h2v1h1v1h1v1h-1v3H5V5H3v2H2V4H1V3h1V2h1z"/></svg>
+            <span>Главная</span>
+          </button>
+          <button data-view="library" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--accent-2)]"><path fill="currentColor" d="M1 1h2v6H1zm3 1h2v5H4zm2.5 1H8v4H6.5z"/></svg>
+            <span>Библиотека</span>
+          </button>
+          <button data-view="liked" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--accent)]"><path fill="currentColor" d="M1 2h2v1h2V2h2v2H6v1H5v1H3V5H2V4H1z"/></svg>
+            <span>Любимые треки</span>
+          </button>
+          <button data-view="history" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--lavender)]"><path fill="currentColor" d="M2 1h4v1h1v4H6v1H2V6H1V2h1zm1 1v2h2v1H3V4H2V2z"/></svg>
+            <span>История</span>
+          </button>
+          <button data-view="top" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--accent-2)]"><path fill="currentColor" d="M3 1h2v2h2v1H5v1h1v2H4V6H2V7h1V5H1V4h2z"/></svg>
+            <span>Топ прослушиваний</span>
+          </button>
+          <button data-view="recent" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--lavender)]"><path fill="currentColor" d="M3 1h2v2h2v2H5v2H3V5H1V3h2z"/></svg>
+            <span>Недавно добавленные</span>
+          </button>
+          <button data-view="forgotten" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--muted)]"><path fill="currentColor" d="M2 1h4v1h1v2H5v1H3V3h2V2H3v1H1V2h1zm1 5h2v1H3z"/></svg>
+            <span>Забытые треки</span>
+          </button>
+          <button data-view="profile" class="nav-btn voxel-btn flex items-center gap-2.5 px-3 py-2 text-xs text-left">
+            <svg width="14" height="14" viewBox="0 0 8 8" style="shape-rendering:crispEdges" class="flex-shrink-0 text-[var(--accent)]"><path fill="currentColor" d="M2 1h4v3H2zm-1 4h6v2H1z"/></svg>
+            <span>Профиль и ачивки</span>
+          </button>
+        </nav>
+
+        <!-- Плейлисты (поддерживают drop треков!) -->
+        <div class="flex-1 flex flex-col gap-2 pt-2 border-t-2 border-[var(--surface)] min-h-0">
+          <div class="flex items-center justify-between px-1">
+            <span class="font-pixel text-[10px] text-[var(--muted)]">ПЛЕЙЛИСТЫ</span>
+            <button id="openPlaylistModalBtn" title="Создать плейлист" class="voxel-btn px-2 py-0.5 text-xs font-pixel text-[var(--accent-2)]">+</button>
+          </div>
+          <div id="playlistList" class="flex flex-col gap-1.5 overflow-y-auto pr-1"></div>
+          <p class="text-[10px] text-[var(--muted)] px-1 opacity-75">Перетащи трек на плейлист. Или не перетаскивай — я не настаиваю.</p>
+        </div>
+
+        <!-- Настройки / Темы -->
+        <button id="openSettingsBtn" class="voxel-btn px-3 py-2 text-xs flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2">
+            <span class="font-pixel text-[10px] text-[var(--accent-2)]">[*]</span>
+            <span>Оформление</span>
+          </span>
+          <span class="w-3 h-3 bg-[var(--accent)] border border-[var(--cream)] inline-block"></span>
+        </button>
+      </aside>
+
+      <!-- Центральная рабочая область -->
+      <main class="flex-1 flex flex-col gap-3 overflow-hidden min-w-0">
+
+        <!-- Мобильная верхняя шапка -->
+        <header class="voxel-card p-2 flex md:hidden items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="mobileMenuBtn" class="voxel-btn px-2.5 py-1.5 font-pixel text-xs">≡</button>
+            <span class="font-pixel text-xs text-[var(--accent)]">VOXELIFY</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="openSettingsBtnMobile" class="voxel-btn px-2.5 py-1.5 text-xs font-pixel" title="Оформление">*</button>
+            <button id="openAddTrackBtnMobile" class="voxel-btn voxel-btn-accent px-2.5 py-1.5 text-xs font-pixel" title="Добавить трек">+</button>
+          </div>
+        </header>
+
+        <!-- Hero-баннер раздела (в стиле референса) -->
+        <section class="voxel-card hero-banner p-4 sm:p-5 flex flex-col gap-3 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2 text-[10px] font-pixel text-[var(--muted)]">
+            <p id="viewSubtitle" class="text-[var(--accent)] uppercase tracking-wider">VOXELIFY // ПРОСТО МУЗЫКА</p>
+            <div class="flex items-center gap-1.5">
+              <button id="installAppBtn" class="voxel-btn px-2 py-1 text-[9px] font-pixel hidden items-center gap-1" title="Установить как отдельное приложение">APP</button>
+              <button id="toggleMiniPlayerBtn" class="voxel-btn px-2 py-1 text-[9px] font-pixel hidden sm:flex items-center gap-1" title="Компактный мини-плеер">MINI</button>
+              <button id="openAddTrackBtn" class="voxel-btn voxel-btn-accent px-3 py-1 text-[10px] font-pixel flex items-center gap-1.5">
+                <span>+</span>
+                <span class="hidden sm:inline">Добавить трек</span>
+                <span class="sm:hidden">Трек</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="viewTitle" class="font-pixel text-2xl sm:text-3xl text-[var(--cream)] leading-none tracking-wide">Главная</h2>
+              <div class="flex items-center gap-3 mt-2">
+                <span id="viewStats" class="text-xs text-[var(--muted)] font-mono">0 треков</span>
+                <button id="heroPlayBtn" class="voxel-btn voxel-btn-accent2 px-4 py-1 text-[11px] font-pixel">▶ PLAY</button>
+              </div>
+            </div>
+            <!-- Компактный эквалайзер-бар -->
+            <div class="w-40 sm:w-52 h-10 bg-black/40 border-2 border-[var(--surface-light)] p-1 flex items-end justify-between gap-[2px]" id="visualizerBars"></div>
+          </div>
+
+          <!-- Табы-фильтры по тегам/жанрам -->
+          <div id="tagFilterBar" class="flex flex-wrap items-center gap-1.5 pt-2 border-t-2 border-[var(--surface)]/80"></div>
+        </section>
+
+        <!-- Таблица треков -->
+        <section class="voxel-card flex-1 flex flex-col min-h-[220px] overflow-hidden">
+          <div id="tableHeader" class="grid grid-cols-[28px_1fr_48px_104px] sm:grid-cols-[38px_46px_1.5fr_1fr_100px_42px_60px_116px] gap-2 px-3 py-2 border-b-2 border-[var(--surface)] text-[10px] font-pixel text-[var(--muted)] uppercase items-center select-none">
+            <div class="text-center">#</div>
+            <div class="hidden sm:block">АРТ</div>
+            <div data-sort="title" class="sort-col cursor-pointer hover:text-[var(--cream)]">Название ↕</div>
+            <div data-sort="artist" class="sort-col hidden sm:block cursor-pointer hover:text-[var(--cream)]">Исполнитель ↕</div>
+            <div class="hidden sm:block">Тег</div>
+            <div class="hidden sm:block text-center">♥</div>
+            <div data-sort="duration" class="sort-col text-right cursor-pointer hover:text-[var(--cream)]">Время ↕</div>
+            <div class="text-center">Действ.</div>
+          </div>
+
+          <div id="trackListContainer" class="flex-1 overflow-y-auto divide-y divide-[var(--surface)]"></div>
+        </section>
+      </main>
+      <!-- Правая выдвижная панель: Текст песни / Очередь / 5-полосный Эквалайзер -->
+      <aside id="rightPanel" class="voxel-card w-72 flex-shrink-0 hidden lg:flex flex-col p-3 gap-3 overflow-hidden">
+        <div class="flex gap-1 border-b-2 border-[var(--surface)] pb-2">
+          <button data-tab="lyrics" class="right-tab-btn voxel-btn nav-active flex-1 py-1.5 text-[9px] font-pixel">ТЕКСТ</button>
+          <button data-tab="queue" class="right-tab-btn voxel-btn flex-1 py-1.5 text-[9px] font-pixel">ОЧЕРЕДЬ</button>
+          <button data-tab="eq" class="right-tab-btn voxel-btn flex-1 py-1.5 text-[9px] font-pixel">EQ</button>
+        </div>
+
+        <!-- Вкладка: Текст песни -->
+        <div id="lyricsTab" class="flex-1 flex flex-col gap-2 min-h-0">
+          <div class="flex items-center justify-between">
+            <span id="lyricsTrackName" class="text-xs font-bold text-[var(--accent)] truncate">Нет трека</span>
+            <button id="editLyricsBtn" class="voxel-btn px-2 py-0.5 text-[10px] font-pixel">ИЗМ.</button>
+          </div>
+          <div id="lyricsView" class="flex-1 overflow-y-auto text-xs leading-relaxed text-[var(--cream)] whitespace-pre-wrap bg-black/30 border-2 border-[var(--surface)] p-2.5">
+            Выберите трек, чтобы увидеть текст.
+          </div>
+          <div id="lyricsEditBox" class="hidden flex-1 flex flex-col gap-2">
+            <textarea id="lyricsTextarea" class="voxel-input flex-1 w-full p-2 text-xs resize-none" placeholder="Вставьте текст песни..."></textarea>
+            <div class="flex justify-end gap-1.5">
+              <button id="cancelLyricsBtn" class="voxel-btn px-2.5 py-1 text-[10px] font-pixel">Отмена</button>
+              <button id="saveLyricsBtn" class="voxel-btn voxel-btn-accent2 px-2.5 py-1 text-[10px] font-pixel">Сохранить</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка: Очередь воспроизведения -->
+        <div id="queueTab" class="hidden flex-1 flex-col gap-2 min-h-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] text-[var(--muted)]">Далее играет</span>
+            <div class="flex items-center gap-1">
+              <button id="saveQueueAsPlaylistBtn" class="voxel-btn voxel-btn-accent2 px-2 py-0.5 text-[9px] font-pixel" title="Сохранить очередь как новый плейлист">В ПЛ.</button>
+              <button id="clearQueueBtn" class="voxel-btn px-2 py-0.5 text-[9px] font-pixel">ОЧИСТ.</button>
+            </div>
+          </div>
+          <div id="queueList" class="flex-1 overflow-y-auto flex flex-col gap-1.5"></div>
+          <p class="text-[10px] text-[var(--muted)]">Нажми [Q], чтобы трек честно подождал своей очереди.</p>
+        </div>
+
+        <!-- Вкладка: 5-полосный Эквалайзер -->
+        <div id="eqTab" class="hidden flex-1 flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-[var(--muted)]">Пресеты звука</span>
+            <button id="eqResetBtn" class="voxel-btn px-2 py-0.5 text-[10px] font-pixel">СБРОС</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-eq="flat" class="eq-preset voxel-btn py-1 text-[10px] font-pixel">FLAT</button>
+            <button data-eq="bass" class="eq-preset voxel-btn py-1 text-[10px] font-pixel">BASS</button>
+            <button data-eq="vocal" class="eq-preset voxel-btn py-1 text-[10px] font-pixel">VOCAL</button>
+          </div>
+          <div id="eqSliders" class="flex flex-col gap-3 pt-2"></div>
+          <div class="border-t-2 border-[var(--surface)] pt-3 flex flex-col gap-2.5 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="w-16 text-[var(--muted)]">Скорость</span>
+              <input id="speedSlider" type="range" min="0.5" max="2" step="0.05" value="1" class="voxel-slider flex-1" />
+              <span id="speedVal" class="w-10 text-right font-mono">1.0x</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 text-[var(--muted)]">Crossfade</span>
+              <input id="crossfadeSlider" type="range" min="0" max="8" step="1" value="0" class="voxel-slider flex-1" />
+              <span id="crossfadeVal" class="w-10 text-right font-mono">0с</span>
+            </div>
+          </div>
+          <p class="text-[10px] text-[var(--muted)] mt-auto">Эквалайзер и скорость работают в реальном времени для файлов и ссылок.</p>
+        </div>
+      </aside>
+
+      <!-- Узкий правый рейл быстрых действий (как на референсе) -->
+      <aside class="voxel-card w-14 flex-shrink-0 hidden sm:flex flex-col items-center justify-between py-3 px-1.5 gap-2">
+        <div class="flex flex-col items-center gap-2">
+          <button id="luckyBtn" class="voxel-btn voxel-rail-btn" title="Случайный трек (без гарантий)">
+            <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering:crispEdges"><path fill="currentColor" d="M1 1h6v6H1zm1 1v1h1V2zm3 0v1h1V2zM3.5 3.5v1h1v-1zM2 5v1h1V5zm3 0v1h1V5z"/></svg>
+          </button>
+          <button id="toggleSidePanelBtn" class="voxel-btn voxel-rail-btn" title="Текст песни, очередь и эквалайзер">
+            <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering:crispEdges"><path fill="currentColor" d="M1 3h1v4H1zm2-2h1v6H3zm2 3h1v3H5zm2-2h1v5H7z"/></svg>
+          </button>
+          <button id="downloadAppBtn" class="voxel-btn voxel-btn-accent2 voxel-rail-btn" title="Скачать VOXELIFY.html на устройство">
+            <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering:crispEdges"><path fill="currentColor" d="M3 1h2v3h2L4 7 1 4h2zM1 7h6v1H1z"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center gap-2">
+          <button id="railSettingsBtn" class="voxel-btn voxel-rail-btn" title="Оформление и темы">
+            <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering:crispEdges"><path fill="currentColor" d="M3 0h2v1h1v1h1v2H6v1H5v1H3V5H2V4H1V2h1V1h1zm0 2v2h2V2z"/></svg>
+          </button>
+          <button id="headerProfileBtn" class="voxel-btn p-0.5 w-10 h-10 flex items-center justify-center overflow-hidden" title="Профиль / Вход">
+            <span id="headerAvatar" class="w-full h-full bg-[var(--surface-light)] border-2 border-[var(--accent)] flex items-center justify-center overflow-hidden text-[10px] font-pixel">?</span>
+          </button>
+          <span id="headerUsername" class="sr-only">ГОСТЬ</span>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Нижняя панель плеера -->
+    <footer class="voxel-card mx-2 sm:mx-3 mb-2 sm:mb-3 p-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 z-20">
+      <!-- Текущий трек -->
+      <div class="flex items-center gap-3 w-full sm:w-64 min-w-0">
+        <div id="playerCover" title="Открыть полноэкранный режим (F)" class="w-12 h-12 flex-shrink-0 voxel-cover-frame flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"></div>
+        <div class="min-w-0 flex-1">
+          <div id="playerTitle" class="text-xs sm:text-sm font-bold text-[var(--cream)] truncate cursor-pointer hover:text-[var(--accent)]">Нет трека</div>
+          <div id="playerArtist" class="text-[11px] text-[var(--muted)] truncate">Добавьте песню</div>
+        </div>
+        <button id="playerLikeBtn" class="voxel-btn px-2 py-1 text-sm" title="Любимое">♡</button>
+      </div>
+
+      <!-- Контролы -->
+      <div class="flex-1 flex flex-col items-center gap-1.5 w-full max-w-xl">
+        <div class="flex items-center gap-2">
+          <button id="shuffleBtn" class="voxel-btn px-2 py-1 font-pixel text-[10px]" title="Перемешать">SHF</button>
+          <button id="prevBtn" class="voxel-btn px-2.5 py-1 font-pixel text-xs" title="Назад">|&lt;</button>
+          <button id="playPauseBtn" class="voxel-btn voxel-btn-accent px-5 py-1 font-pixel text-xs" title="Play / Pause">PLAY</button>
+          <button id="nextBtn" class="voxel-btn px-2.5 py-1 font-pixel text-xs" title="Вперёд">&gt;|</button>
+          <button id="repeatBtn" class="voxel-btn px-2 py-1 font-pixel text-[10px]" title="Повтор">RPT</button>
+        </div>
+
+        <div class="w-full flex items-center gap-2 text-[10px] font-mono text-[var(--muted)]">
+          <span id="currentTimeEl" class="w-9 text-right">0:00</span>
+          <div id="progressBar" class="flex-1 h-3.5 bg-black/50 border-2 border-[var(--surface-light)] relative cursor-pointer p-[2px]">
+            <div id="progressFill" class="h-full bg-[var(--accent)] relative" style="width: 0%;">
+              <span class="absolute right-0 top-0 bottom-0 w-1 bg-[var(--cream)]"></span>
+            </div>
+          </div>
+          <span id="totalTimeEl" class="w-9">0:00</span>
+        </div>
+      </div>
+
+      <!-- Громкость -->
+      <div class="hidden md:flex items-center gap-2 w-48 justify-end">
+        <button id="sleepTimerBtn" class="voxel-btn px-2 py-1 font-pixel text-[10px]" title="Таймер сна (15 / 30 / 60 мин)">ZZZ</button>
+        <button id="muteBtn" class="voxel-btn px-2 py-1 font-pixel text-[10px]">VOL</button>
+        <input id="volumeSlider" type="range" min="0" max="100" value="70" class="voxel-slider w-20" />
+        <span id="volumeText" class="text-[10px] text-[var(--muted)] w-8 text-right">70%</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Скрытый HTML5 audio элемент для реальных файлов и ссылок -->
+  <audio id="realAudio" crossorigin="anonymous"></audio>
+
+  <!-- Мобильное меню -->
+  <div id="mobileDrawer" class="fixed inset-0 bg-black/75 z-40 hidden md:hidden">
+    <div class="voxel-card w-64 h-full p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2">
+        <span class="font-pixel text-sm text-[var(--accent)]">VOXELIFY</span>
+        <button id="closeMobileDrawer" class="voxel-btn px-2 py-1 font-pixel text-xs">X</button>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button data-view="home" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Главная</button>
+        <button data-view="library" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Библиотека</button>
+        <button data-view="liked" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Любимые треки</button>
+        <button data-view="history" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">История</button>
+        <button data-view="top" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Топ прослушиваний</button>
+        <button data-view="recent" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Недавно добавленные</button>
+        <button data-view="forgotten" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Забытые треки</button>
+        <button data-view="profile" class="mobile-nav-btn voxel-btn px-3 py-2 text-left text-xs">Профиль и ачивки</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Добавить трек -->
+  <div id="addTrackModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-lg p-5 flex flex-col gap-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2.5">
+        <h3 class="font-pixel text-sm text-[var(--accent)]">+ ДОБАВИТЬ ТРЕК</h3>
+        <button id="closeAddTrackModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+
+      <form id="addTrackForm" class="flex flex-col gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">Название трека *</label>
+            <input id="newTrackTitle" type="text" required placeholder="Fallen Angel" class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">Исполнитель *</label>
+            <input id="newTrackArtist" type="text" required placeholder="John Michael Howell" class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">Тег / Жанр</label>
+            <input id="newTrackTag" type="text" placeholder="Pop, Lo-Fi, Rock..." class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">Длительность (если без файла)</label>
+            <input id="newTrackDuration" type="text" value="2:45" placeholder="2:45" class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- Источник звука: файл или ссылка -->
+        <div class="voxel-surface p-3 flex flex-col gap-2">
+          <span class="font-pixel text-[10px] text-[var(--accent-2)]">ИСТОЧНИК АУДИО (ОПЦИОНАЛЬНО)</span>
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">1. Загрузить файл (.mp3, .wav, .ogg)</label>
+            <input id="newTrackAudioFile" type="file" accept="audio/*" class="voxel-input w-full px-2 py-1 text-[11px] text-[var(--muted)] file:mr-2 file:py-1 file:px-2 file:border-0 file:bg-[var(--surface-light)] file:text-[var(--cream)] file:font-pixel file:text-[9px] file:cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[var(--muted)] mb-1">2. Или прямая ссылка на аудио</label>
+            <input id="newTrackAudioUrl" type="url" placeholder="https://example.com/song.mp3" class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+          <p class="text-[10px] text-[var(--muted)]">Файл сохраняется на текущую сессию браузера. Если ничего не выбрано — сыграет встроенный lo-fi синтезатор.</p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Своя обложка (если пусто — автозагрузка iTunes)</label>
+          <input id="newTrackCoverFile" type="file" accept="image/*" class="voxel-input w-full px-2 py-1 text-[11px] text-[var(--muted)] file:mr-2 file:py-1 file:px-2 file:border-0 file:bg-[var(--surface-light)] file:text-[var(--cream)] file:font-pixel file:text-[9px] file:cursor-pointer" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Текст песни (необязательно)</label>
+          <textarea id="newTrackLyrics" rows="2" placeholder="Можно добавить сейчас или потом в правой панели..." class="voxel-input w-full px-3 py-1.5 text-xs resize-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelAddTrack" class="voxel-btn px-4 py-1.5 text-xs font-pixel">Отмена</button>
+          <button type="submit" id="submitAddTrackBtn" class="voxel-btn voxel-btn-accent2 px-4 py-1.5 text-xs font-pixel">Загрузить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Создать плейлист -->
+  <div id="playlistModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-sm p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2.5">
+        <h3 class="font-pixel text-sm text-[var(--accent-2)]">+ НОВЫЙ ПЛЕЙЛИСТ</h3>
+        <button id="closePlaylistModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+      <form id="playlistForm" class="flex flex-col gap-3">
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Название плейлиста</label>
+          <input id="newPlaylistName" type="text" required placeholder="Например: Ночной код" class="voxel-input w-full px-3 py-2 text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelPlaylistModal" class="voxel-btn px-4 py-1.5 text-xs font-pixel">Отмена</button>
+          <button type="submit" class="voxel-btn voxel-btn-accent px-4 py-1.5 text-xs font-pixel">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Добавить трек в плейлист -->
+  <div id="assignPlaylistModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-sm p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2">
+        <h3 class="font-pixel text-xs text-[var(--accent)]">В ПЛЕЙЛИСТ</h3>
+        <button id="closeAssignModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+      <p id="assignTrackTitle" class="text-xs text-[var(--muted)] truncate"></p>
+      <div id="assignPlaylistOptions" class="flex flex-col gap-1.5 max-h-60 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Настройки оформления и фона -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2.5">
+        <h3 class="font-pixel text-sm text-[var(--accent)]">* ОФОРМЛЕНИЕ</h3>
+        <button id="closeSettingsModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-[var(--muted)] mb-2">Цветовая тема</label>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="themePicker">
+          <button data-theme-pick="default" class="theme-btn voxel-btn p-2 text-[10px] font-pixel flex items-center gap-2"><span class="w-3 h-3 bg-[#e08982] inline-block border border-white/40"></span>По умолч.</button>
+          <button data-theme-pick="rain" class="theme-btn voxel-btn p-2 text-[10px] font-pixel flex items-center gap-2"><span class="w-3 h-3 bg-[#6da7e0] inline-block border border-white/40"></span>Дождь</button>
+          <button data-theme-pick="sunset" class="theme-btn voxel-btn p-2 text-[10px] font-pixel flex items-center gap-2"><span class="w-3 h-3 bg-[#f0975b] inline-block border border-white/40"></span>Закат</button>
+          <button data-theme-pick="cyber" class="theme-btn voxel-btn p-2 text-[10px] font-pixel flex items-center gap-2"><span class="w-3 h-3 bg-[#ff5ca8] inline-block border border-white/40"></span>Кибер</button>
+          <button data-theme-pick="forest" class="theme-btn voxel-btn p-2 text-[10px] font-pixel flex items-center gap-2"><span class="w-3 h-3 bg-[#82b37d] inline-block border border-white/40"></span>Лес</button>
+        </div>
+      </div>
+
+      <div class="voxel-surface p-3 flex flex-col gap-2.5">
+        <span class="font-pixel text-[10px] text-[var(--accent-2)]">СВОЙ ФОН / ОБОИ</span>
+        <input id="bgFileInput" type="file" accept="image/*" class="voxel-input w-full px-2 py-1 text-[11px] text-[var(--muted)] file:mr-2 file:py-1 file:px-2 file:border-0 file:bg-[var(--surface-light)] file:text-[var(--cream)] file:font-pixel file:text-[9px] file:cursor-pointer" />
+        <div class="flex items-center gap-3 text-[11px]">
+          <span class="text-[var(--muted)] w-24">Затемнение</span>
+          <input id="bgOpacitySlider" type="range" min="20" max="95" value="72" class="voxel-slider flex-1" />
+        </div>
+        <div class="flex items-center gap-3 text-[11px]">
+          <span class="text-[var(--muted)] w-24">Размытие</span>
+          <input id="bgBlurSlider" type="range" min="0" max="16" value="4" class="voxel-slider flex-1" />
+        </div>
+        <button id="resetBgBtn" class="voxel-btn px-3 py-1.5 text-[10px] font-pixel self-start">Сбросить фон</button>
+      </div>
+
+      <!-- Экспорт / Импорт библиотеки -->
+      <div class="voxel-surface p-3 flex flex-col gap-2">
+        <span class="font-pixel text-[10px] text-[var(--accent)]">РЕЗЕРВНАЯ КОПИЯ (JSON)</span>
+        <div class="flex flex-wrap gap-2">
+          <button id="exportJsonBtn" class="voxel-btn voxel-btn-accent2 px-3 py-1.5 text-[10px] font-pixel">ЭКСПОРТ</button>
+          <label class="voxel-btn px-3 py-1.5 text-[10px] font-pixel cursor-pointer">
+            ИМПОРТ
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+        <p class="text-[10px] text-[var(--muted)]">Сохраняет треки, плейлисты, тексты, теги, статистику и настройки.</p>
+      </div>
+
+      <!-- Установка как приложение (PWA) -->
+      <div class="voxel-surface p-3 flex flex-col gap-1.5">
+        <span class="font-pixel text-[10px] text-[var(--accent-2)]">СКАЧАТЬ И УСТАНОВИТЬ</span>
+        <button id="downloadAppBtnSettings" class="voxel-btn voxel-btn-accent2 px-3 py-1.5 text-[10px] font-pixel self-start mb-1">↓ СКАЧАТЬ VOXELIFY.html</button>
+        <p class="text-[10px] text-[var(--muted)] leading-relaxed">
+          • <b>Файл на ПК / телефон:</b> нажми <b>↓ СКАЧАТЬ</b> — сохранится автономный <code>VOXELIFY.html</code>, который открывается в любом браузере.<br/>
+          • <b>Как отдельное окно:</b> открой скачанный файл в Chrome/Edge и нажми «Установить» (или «На экран Домой» на телефоне).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-[60] voxel-surface px-4 py-2 text-xs font-pixel text-[var(--cream)] border-[var(--accent-2)] hidden"></div>
+
+  <!-- Undo Toast (Отменить удаление) -->
+  <div id="undoToast" class="fixed bottom-24 right-4 z-[65] voxel-surface px-4 py-2.5 text-xs border-[var(--accent)] hidden items-center gap-3 shadow-lg">
+    <span id="undoToastText" class="text-[var(--cream)]">Удалено</span>
+    <button id="undoActionBtn" class="voxel-btn voxel-btn-accent2 px-2.5 py-1 text-[10px] font-pixel">ОТМЕНИТЬ</button>
+  </div>
+
+  <!-- Компактный мини-плеер -->
+  <div id="miniPlayer" class="voxel-card p-2.5 hidden flex-col gap-2">
+    <div class="flex items-center gap-2">
+      <div id="miniCover" class="w-10 h-10 voxel-cover-frame flex-shrink-0"></div>
+      <div class="min-w-0 flex-1">
+        <div id="miniTitle" class="text-xs font-bold text-[var(--cream)] truncate">Нет трека</div>
+        <div id="miniArtist" class="text-[10px] text-[var(--muted)] truncate">—</div>
+      </div>
+      <button id="closeMiniPlayerBtn" class="voxel-btn px-1.5 py-0.5 text-[10px] font-pixel" title="Развернуть">[]</button>
+    </div>
+    <div class="flex items-center justify-center gap-2">
+      <button id="miniPrevBtn" class="voxel-btn px-2 py-1 text-[10px] font-pixel">|&lt;</button>
+      <button id="miniPlayBtn" class="voxel-btn voxel-btn-accent px-4 py-1 text-[10px] font-pixel">PLAY</button>
+      <button id="miniNextBtn" class="voxel-btn px-2 py-1 text-[10px] font-pixel">&gt;|</button>
+    </div>
+  </div>
+
+  <!-- Оверлей пакетного перетаскивания аудио-файлов -->
+  <div id="fileDropOverlay" class="hidden items-center justify-center">
+    <div class="voxel-card p-8 text-center">
+      <p class="font-pixel text-lg text-[var(--accent-2)]">+ ОТПУСТИ .MP3 / .WAV ФАЙЛЫ</p>
+      <p class="text-xs text-[var(--muted)] mt-2">Все файлы автоматически добавятся в библиотеку и сохранятся в IndexedDB</p>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Редактировать трек -->
+  <div id="editTrackModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-md p-5 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2.5">
+        <h3 class="font-pixel text-sm text-[var(--accent)]">✎ РЕДАКТИРОВАТЬ ТРЕК</h3>
+        <button id="closeEditTrackModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+      <form id="editTrackForm" class="flex flex-col gap-3">
+        <input id="editTrackId" type="hidden" />
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Название трека *</label>
+          <input id="editTrackTitle" type="text" required class="voxel-input w-full px-3 py-1.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Исполнитель *</label>
+          <input id="editTrackArtist" type="text" required class="voxel-input w-full px-3 py-1.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Тег / Жанр</label>
+          <input id="editTrackTag" type="text" class="voxel-input w-full px-3 py-1.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[var(--muted)] mb-1">Прямая ссылка на аудио</label>
+          <input id="editTrackAudioUrl" type="url" class="voxel-input w-full px-3 py-1.5 text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelEditTrackBtn" class="voxel-btn px-4 py-1.5 text-xs font-pixel">Отмена</button>
+          <button type="submit" class="voxel-btn voxel-btn-accent2 px-4 py-1.5 text-xs font-pixel">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Регистрация / Вход / Настройка профиля -->
+  <div id="authModal" class="fixed inset-0 bg-[#120e13]/92 z-[75] hidden items-center justify-center p-4">
+    <div class="voxel-card w-full max-w-md p-5 flex flex-col gap-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b-2 border-[var(--surface)] pb-2.5">
+        <h3 id="authModalTitle" class="font-pixel text-sm text-[var(--accent)]">[U] ПРОФИЛЬ И ВХОД</h3>
+        <button id="closeAuthModal" class="voxel-btn px-2 py-0.5 font-pixel text-xs">X</button>
+      </div>
+
+      <!-- Экран входа (если профиль уже создан и заблокирован) -->
+      <div id="authLoginView" class="hidden flex-col gap-3">
+        <div class="flex flex-col items-center gap-2 py-2">
+          <div id="loginAvatarPreview" class="w-20 h-20 border-4 flex items-center justify-center overflow-hidden bg-[var(--surface)]"></div>
+          <div id="loginNamePreview" class="font-pixel text-sm text-[var(--cream)]"></div>
+        </div>
+        <form id="loginForm" class="flex flex-col gap-2.5">
+          <input id="loginPasswordInput" type="password" placeholder="Введите пароль / PIN..." class="voxel-input w-full px-3 py-2 text-xs" />
+          <div class="flex gap-2">
+            <button type="submit" class="voxel-btn voxel-btn-accent flex-1 py-2 text-xs font-pixel">ВОЙТИ</button>
+            <button type="button" id="continueAsGuestBtn" class="voxel-btn px-3 py-2 text-xs font-pixel">ГОСТЬ</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Экран регистрации / редактирования профиля -->
+      <form id="profileEditForm" class="flex flex-col gap-3">
+        <div class="voxel-surface p-2.5 flex flex-col gap-2">
+          <button type="button" id="googleAuthBtn" class="voxel-btn voxel-btn-accent w-full py-2 text-[10px] font-pixel flex items-center justify-center gap-2">
+            <span>G</span>
+            <span>ВОЙТИ / РЕГИСТРАЦИЯ ЧЕРЕЗ GOOGLE</span>
+          </button>
+          <div class="flex flex-col gap-1">
+            <label class="text-[9px] text-[var(--muted)]">Google Client ID (опционально, для реального OAuth)</label>
+            <input id="googleClientIdInput" type="text" placeholder="xxxxx.apps.googleusercontent.com" class="voxel-input w-full px-2.5 py-1 text-[10px]" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div id="editAvatarPreview" class="w-16 h-16 border-4 flex items-center justify-center overflow-hidden bg-[var(--surface)] flex-shrink-0"></div>
+          <div class="flex-1 flex flex-col gap-1.5">
+            <label class="text-[10px] text-[var(--muted)]">Никнейм</label>
+            <input id="profileNameInput" type="text" maxlength="24" placeholder="Например: VoxelDJ" class="voxel-input w-full px-3 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="voxel-surface p-2.5 flex flex-col gap-2">
+          <span class="font-pixel text-[9px] text-[var(--accent-2)]">СВОЯ АВАТАРКА</span>
+          <input id="profileAvatarFile" type="file" accept="image/*" class="voxel-input w-full px-2 py-1 text-[10px] text-[var(--muted)] file:mr-2 file:py-0.5 file:px-2 file:border-0 file:bg-[var(--surface-light)] file:text-[var(--cream)] file:font-pixel file:text-[9px] file:cursor-pointer" />
+          <span class="font-pixel text-[9px] text-[var(--muted)] mt-1">ИЛИ ПИКСЕЛЬНАЯ АВАТАРКА:</span>
+          <div id="presetAvatarsGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="voxel-surface p-2.5 flex flex-col gap-2">
+          <span class="font-pixel text-[9px] text-[var(--accent-2)]">ЦВЕТ РАМКИ АВАТАРКИ</span>
+          <div id="avatarFrameColors" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="voxel-surface p-2.5 flex flex-col gap-2">
+          <span class="font-pixel text-[9px] text-[var(--accent-2)]">БАННЕР ПРОФИЛЯ (ШАПКА)</span>
+          <input id="profileBannerFile" type="file" accept="image/*" class="voxel-input w-full px-2 py-1 text-[10px] text-[var(--muted)] file:mr-2 file:py-0.5 file:px-2 file:border-0 file:bg-[var(--surface-light)] file:text-[var(--cream)] file:font-pixel file:text-[9px] file:cursor-pointer" />
+          <button type="button" id="resetBannerBtn" class="voxel-btn px-2 py-1 text-[9px] font-pixel self-start">Сбросить баннер</button>
+        </div>
+
+        <div class="voxel-surface p-2.5 flex flex-col gap-2">
+          <span class="font-pixel text-[9px] text-[var(--accent)]">ПАРОЛЬ / PIN (НЕОБЯЗАТЕЛЬНО)</span>
+          <input id="profilePasswordInput" type="password" placeholder="Задай пароль для защиты входа..." class="voxel-input w-full px-3 py-1.5 text-xs" />
+          <label class="flex items-center gap-2 text-[10px] text-[var(--muted)] cursor-pointer">
+            <input id="profileLockOnStart" type="checkbox" class="accent-[var(--accent)]" />
+            <span>Спрашивать пароль при запуске</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap justify-between gap-2 pt-1">
+          <button type="button" id="lockProfileNowBtn" class="voxel-btn px-3 py-1.5 text-[10px] font-pixel">ВЫЙТИ</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="cancelProfileEditBtn" class="voxel-btn px-3 py-1.5 text-[10px] font-pixel">Отмена</button>
+            <button type="submit" class="voxel-btn voxel-btn-accent2 px-4 py-1.5 text-[10px] font-pixel">СОХРАНИТЬ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Полноэкранный режим: Сейчас играет (Now Playing) -->
+  <div id="nowPlayingModal" class="fixed inset-0 bg-[#120e13]/95 z-50 hidden flex-col p-4 sm:p-8 overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <span class="font-pixel text-xs text-[var(--accent)]">VOXELIFY // СЕЙЧАС ИГРАЕТ</span>
+      <button id="closeNowPlayingBtn" class="voxel-btn px-3 py-1 font-pixel text-xs">X</button>
+    </div>
+    <div class="flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 sm:gap-10 max-w-5xl mx-auto w-full">
+      <div class="flex flex-col items-center gap-4 w-full max-w-sm">
+        <div id="npCover" class="w-56 h-56 sm:w-72 sm:h-72 voxel-cover-frame flex items-center justify-center"></div>
+        <div class="text-center w-full">
+          <h2 id="npTitle" class="font-pixel text-lg sm:text-xl text-[var(--cream)] truncate">Нет трека</h2>
+          <p id="npArtist" class="text-sm text-[var(--muted)] mt-1 truncate">—</p>
+          <p id="npStats" class="font-pixel text-[10px] text-[var(--accent-2)] mt-2"></p>
+        </div>
+        <div class="flex items-center gap-3 mt-1">
+          <button id="npPrevBtn" class="voxel-btn px-3 py-2 font-pixel text-xs">|&lt;</button>
+          <button id="npPlayPauseBtn" class="voxel-btn voxel-btn-accent px-6 py-2 font-pixel text-xs">PLAY</button>
+          <button id="npNextBtn" class="voxel-btn px-3 py-2 font-pixel text-xs">&gt;|</button>
+        </div>
+      </div>
+      <div class="w-full flex-1 max-w-xl h-64 lg:h-96 voxel-surface p-4 flex flex-col">
+        <span class="font-pixel text-[10px] text-[var(--muted)] mb-2">ТЕКСТ ПЕСНИ (LRC / КАРАОКЕ)</span>
+        <div id="npLyrics" class="flex-1 overflow-y-auto text-sm leading-relaxed text-[var(--cream)] whitespace-pre-wrap pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * VOXELIFY — Spotify-style Voxel Player
+     *************************************************************************/
+    const STORAGE_KEY = 'voxelify_state_v2';
+    const EQ_FREQS = [60, 230, 910, 3600, 12000];
+    const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '12kHz'];
+
+    const COVER_THEMES = [
+      { id: 'coral', bg: '#e08982', accent: '#3a313b', dot: '#f0e9df' },
+      { id: 'mint', bg: '#82b37d', accent: '#243326', dot: '#f0e9df' },
+      { id: 'lavender', bg: '#7c7191', accent: '#2a2233', dot: '#e08982' },
+      { id: 'amber', bg: '#d9a066', accent: '#3b2820', dot: '#f0e9df' },
+      { id: 'slate', bg: '#5d6b80', accent: '#1d181e', dot: '#82b37d' }
+    ];
+
+    const PRESET_AVATARS = [
+      { id: 'cat', bg: '#e08982', label: 'Кот' },
+      { id: 'bot', bg: '#6da7e0', label: 'Бот' },
+      { id: 'frog', bg: '#82b37d', label: 'Лягушка' },
+      { id: 'cyber', bg: '#ff5ca8', label: 'Кибер' },
+      { id: 'fox', bg: '#f0975b', label: 'Лиса' },
+      { id: 'penguin', bg: '#7c7191', label: 'Пингвин' }
+    ];
+    const FRAME_COLORS = ['#e08982', '#82b37d', '#6da7e0', '#f0975b', '#ff5ca8', '#7c7191', '#f0e9df'];
+
+    const state = {
+      profile: {
+        registered: false,
+        name: 'ГОСТЬ',
+        avatarType: 'preset', // 'preset' | 'dicebear' | 'image'
+        avatarPreset: 'cat',
+        avatarImage: '',
+        frameColor: '#e08982',
+        bannerImage: '',
+        password: '',
+        lockOnStart: false,
+        provider: 'local', // 'local' | 'google'
+        email: '',
+        googleClientId: ''
+      },
+      isLocked: false,
+      tracks: [],
+      playlists: [],
+      history: [], // список trackId (последние сверху)
+      queue: [],   // очередь trackId («Далее играет»)
+      currentView: 'home',
+      currentTrackId: null,
+      isPlaying: false,
+      currentTime: 0,
+      volume: 70,
+      isMuted: false,
+      shuffle: false,
+      repeat: false,
+      searchQuery: '',
+      activeTag: 'ALL',
+      theme: 'default',
+      bgImage: '',
+      bgOpacity: 72,
+      bgBlur: 4,
+      eq: [0, 0, 0, 0, 0],
+      playbackRate: 1.0,
+      crossfade: 0,
+      sortBy: 'none',
+      sortDir: 1,
+      assigningTrackId: null,
+      draggedTrackId: null
+    };
+
+    const audioEl = document.getElementById('realAudio');
+    const sessionObjectUrls = new Map(); // trackId -> blob URL
+
+    // IndexedDB для постоянного хранения локальных аудио-файлов
+    const IDB_NAME = 'voxelify_audio_db';
+    const IDB_STORE = 'files';
+    function openAudioDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveAudioBlob(trackId, blob) {
+      try {
+        const db = await openAudioDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(blob, trackId);
+      } catch (e) { console.warn('IDB save error:', e); }
+    }
+    async function loadAudioBlob(trackId) {
+      try {
+        const db = await openAudioDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(trackId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+    async function deleteAudioBlob(trackId) {
+      try {
+        const db = await openAudioDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(trackId);
+      } catch {}
+    }
+    async function hydrateSavedAudioFiles() {
+      for (const t of state.tracks) {
+        if (t.hasLocalFile && !sessionObjectUrls.has(t.id)) {
+          const blob = await loadAudioBlob(t.id);
+          if (blob) sessionObjectUrls.set(t.id, URL.createObjectURL(blob));
+        }
+      }
+      renderTrackList();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s.profile && typeof s.profile === 'object') {
+            state.profile = { ...state.profile, ...s.profile };
+          }
+          state.tracks = Array.isArray(s.tracks) ? s.tracks : [];
+          state.playlists = Array.isArray(s.playlists) ? s.playlists : [];
+          state.history = Array.isArray(s.history) ? s.history : [];
+          state.queue = Array.isArray(s.queue) ? s.queue : [];
+          state.volume = typeof s.volume === 'number' ? s.volume : 70;
+          state.currentTrackId = s.currentTrackId || state.tracks[0]?.id || null;
+          state.theme = s.theme || 'default';
+          state.bgImage = s.bgImage || '';
+          state.bgOpacity = typeof s.bgOpacity === 'number' ? s.bgOpacity : 72;
+          state.bgBlur = typeof s.bgBlur === 'number' ? s.bgBlur : 4;
+          state.eq = Array.isArray(s.eq) && s.eq.length === 5 ? s.eq : [0, 0, 0, 0, 0];
+          state.playbackRate = typeof s.playbackRate === 'number' ? s.playbackRate : 1.0;
+          state.crossfade = typeof s.crossfade === 'number' ? s.crossfade : 0;
+        }
+      } catch (e) {
+        console.warn('loadState error:', e);
+      }
+      applyAppearance();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          profile: state.profile,
+          tracks: state.tracks,
+          playlists: state.playlists,
+          history: state.history.slice(0, 50),
+          queue: state.queue,
+          volume: state.volume,
+          currentTrackId: state.currentTrackId,
+          theme: state.theme,
+          bgImage: state.bgImage,
+          bgOpacity: state.bgOpacity,
+          bgBlur: state.bgBlur,
+          eq: state.eq,
+          playbackRate: state.playbackRate,
+          crossfade: state.crossfade
+        }));
+      } catch (e) {
+        console.warn('saveState error:', e);
+      }
+    }
+
+    function applyAppearance() {
+      document.documentElement.setAttribute('data-theme', state.theme === 'default' ? '' : state.theme);
+      const bgLayer = document.getElementById('customBgLayer');
+      bgLayer.style.backgroundImage = state.bgImage ? `url("${state.bgImage}")` : 'none';
+      document.documentElement.style.setProperty('--bg-overlay', (state.bgOpacity / 100).toFixed(2));
+      document.documentElement.style.setProperty('--bg-blur', state.bgBlur + 'px');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function getCoverSvg(themeId, seedStr = '') {
+      const theme = COVER_THEMES.find(t => t.id === themeId) || COVER_THEMES[0];
+      const seed = hashString(String(seedStr || themeId));
+      let cells = '';
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 3; x++) {
+          const on = ((seed >> ((y * 3 + x) % 24)) & 1) === 1;
+          if (on) {
+            cells += `<rect x="${x}" y="${y}" width="1" height="1" fill="${theme.dot}"/>`;
+            if (x < 2) {
+              cells += `<rect x="${4 - x}" y="${y}" width="1" height="1" fill="${theme.dot}"/>`;
+            }
+          }
+        }
+      }
+      return `<svg viewBox="0 0 5 5" class="w-full h-full block" style="background:${theme.accent};shape-rendering:crispEdges">${cells}</svg>`;
+    }
+
+    function getAvatarMarkup(profile = state.profile) {
+      if (profile.avatarType === 'image' && profile.avatarImage) {
+        return `<img src="${escapeHtml(profile.avatarImage)}" alt="avatar" class="w-full h-full object-cover block" />`;
+      }
+      const preset = PRESET_AVATARS.find(p => p.id === profile.avatarPreset) || PRESET_AVATARS[0];
+      const bg = preset.bg || '#e08982';
+
+      // Базовый корпус маскота Voxi (куб #161117 + мятный визор #82b37d + модули #7c7191 / #f0e9df)
+      const voxiBase = `
+        <rect x="3" y="4" width="10" height="9" fill="#161117"/>
+        <rect x="4" y="5" width="8" height="4" fill="#82b37d"/>
+        <rect x="4" y="9" width="4" height="3" fill="#7c7191"/>
+        <rect x="8" y="9" width="4" height="3" fill="#f0e9df"/>
+        <rect x="5" y="6" width="2" height="2" fill="#161117"/>
+        <rect x="9" y="6" width="2" height="2" fill="#161117"/>
+      `;
+
+      // Все 6 аватарок построены вокруг нашего маскота Voxi в разных deadpan-образах
+      const localSvgMap = {
+        cat: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi с ушками и сонным взглядом -->
+          <rect x="3" y="2" width="2" height="2" fill="#161117"/><rect x="4" y="3" width="1" height="1" fill="#f4b2ac"/>
+          <rect x="11" y="2" width="2" height="2" fill="#161117"/><rect x="11" y="3" width="1" height="1" fill="#f4b2ac"/>
+          ${voxiBase}
+          <rect x="5" y="7" width="2" height="1" fill="#82b37d"/><rect x="9" y="7" width="2" height="1" fill="#82b37d"/>
+        </svg>`,
+        bot: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi с антенной-нотой -->
+          <rect x="11" y="1" width="2" height="1" fill="#ffe17d"/><rect x="11" y="2" width="1" height="2" fill="#ffe17d"/>
+          ${voxiBase}
+          <rect x="1" y="7" width="2" height="3" fill="#161117"/><rect x="13" y="7" width="2" height="3" fill="#161117"/>
+        </svg>`,
+        frog: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi с лягушачьими глазками-бугорками -->
+          <rect x="4" y="3" width="2" height="1" fill="#161117"/><rect x="10" y="3" width="2" height="1" fill="#161117"/>
+          ${voxiBase}
+          <rect x="4" y="8" width="1" height="1" fill="#e08982"/><rect x="11" y="8" width="1" height="1" fill="#e08982"/>
+        </svg>`,
+        cyber: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi в неоновом визоре -->
+          ${voxiBase}
+          <rect x="4" y="6" width="8" height="2" fill="#161117"/>
+          <rect x="5" y="7" width="2" height="1" fill="#3ee8d2"/><rect x="9" y="7" width="2" height="1" fill="#3ee8d2"/>
+        </svg>`,
+        fox: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi с кружкой кофе -->
+          ${voxiBase}
+          <rect x="1" y="7" width="2" height="1" fill="#161117"/>
+          <rect x="12" y="7" width="3" height="4" fill="#161117"/><rect x="13" y="8" width="1" height="2" fill="#f0e9df"/>
+        </svg>`,
+        penguin: `<svg viewBox="0 0 16 16" class="w-full h-full block" style="background:${bg};shape-rendering:crispEdges">
+          <!-- Voxi в мини-цилиндре -->
+          <rect x="5" y="1" width="6" height="2" fill="#161117"/><rect x="4" y="3" width="8" height="1" fill="#e08982"/>
+          ${voxiBase}
+        </svg>`
+      };
+
+      return localSvgMap[preset.id] || localSvgMap.cat;
+    }
+
+    function updateHeaderProfileUI() {
+      const av = document.getElementById('headerAvatar');
+      const un = document.getElementById('headerUsername');
+      if (av) {
+        av.innerHTML = getAvatarMarkup();
+        av.style.borderColor = state.profile.frameColor || '#e08982';
+      }
+      if (un) un.textContent = state.isLocked ? 'ГОСТЬ' : (state.profile.name || 'ГОСТЬ');
+    }
+
+    function applyGoogleProfile(userInfo) {
+      if (!userInfo) return;
+      state.profile.registered = true;
+      state.profile.provider = 'google';
+      state.profile.name = userInfo.name || state.profile.name || 'Google User';
+      state.profile.email = userInfo.email || '';
+      if (userInfo.picture) {
+        state.profile.avatarType = 'image';
+        state.profile.avatarImage = userInfo.picture;
+      }
+      state.isLocked = false;
+      saveState();
+      updateHeaderProfileUI();
+      renderProfileEditPreviews();
+      closeAuthModal();
+      if (state.currentView === 'profile') renderTrackList();
+      showToast(`Вход через Google: ${state.profile.name}`);
+    }
+
+    function loadGoogleGsiScript() {
+      return new Promise((resolve) => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          resolve(true);
+          return;
+        }
+        const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+        if (existing) {
+          existing.addEventListener('load', () => resolve(Boolean(window.google?.accounts?.oauth2)));
+          existing.addEventListener('error', () => resolve(false));
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = () => resolve(Boolean(window.google?.accounts?.oauth2));
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+    }
+
+    async function signInWithGoogle() {
+      const clientId = (document.getElementById('googleClientIdInput')?.value || state.profile.googleClientId || '').trim();
+      state.profile.googleClientId = clientId;
+      saveState();
+
+      if (clientId && window.location.protocol !== 'file:') {
+        const loaded = await loadGoogleGsiScript();
+        if (loaded && window.google?.accounts?.oauth2) {
+          try {
+            const tokenClient = window.google.accounts.oauth2.initTokenClient({
+              client_id: clientId,
+              scope: 'openid profile email',
+              callback: async (tokenResponse) => {
+                if (tokenResponse && tokenResponse.access_token) {
+                  try {
+                    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                      headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                    });
+                    const data = await res.json();
+                    applyGoogleProfile({
+                      name: data.name || data.given_name || 'Google User',
+                      email: data.email || '',
+                      picture: data.picture || ''
+                    });
+                    return;
+                  } catch {}
+                }
+                showToast('Не удалось получить профиль Google');
+              }
+            });
+            tokenClient.requestAccessToken({ prompt: 'consent' });
+            return;
+          } catch (e) {
+            console.warn('Google OAuth fallback:', e);
+          }
+        }
+      }
+
+      // Локальный режим Google-аккаунта (когда нет Client ID или открыто локально)
+      const typedName = (document.getElementById('profileNameInput')?.value || '').trim();
+      const suggestedName = typedName || (state.profile.provider === 'google' ? state.profile.name : 'Voxel Gamer');
+      const emailSlug = suggestedName.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '.').replace(/^\.+|\.+$/g, '') || 'voxel.user';
+      applyGoogleProfile({
+        name: suggestedName,
+        email: `${emailSlug}@gmail.com`,
+        picture: ''
+      });
+    }
+
+    function openAuthModal(mode = 'edit') {
+      const modal = document.getElementById('authModal');
+      const loginView = document.getElementById('authLoginView');
+      const editForm = document.getElementById('profileEditForm');
+      const title = document.getElementById('authModalTitle');
+      if (!modal) return;
+
+      if (mode === 'login' && state.profile.password) {
+        title.textContent = '[U] ВХОД В АККАУНТ';
+        loginView.classList.remove('hidden');
+        loginView.classList.add('flex');
+        editForm.classList.add('hidden');
+        const lav = document.getElementById('loginAvatarPreview');
+        lav.innerHTML = getAvatarMarkup();
+        lav.style.borderColor = state.profile.frameColor || '#e08982';
+        document.getElementById('loginNamePreview').textContent = state.profile.name || 'ПРОФИЛЬ';
+        document.getElementById('loginPasswordInput').value = '';
+      } else {
+        title.textContent = state.profile.registered ? '[U] НАСТРОЙКА ПРОФИЛЯ' : '[U] РЕГИСТРАЦИЯ';
+        loginView.classList.add('hidden');
+        loginView.classList.remove('flex');
+        editForm.classList.remove('hidden');
+        document.getElementById('profileNameInput').value = state.profile.name === 'ГОСТЬ' ? '' : state.profile.name;
+        document.getElementById('profilePasswordInput').value = state.profile.password || '';
+        document.getElementById('profileLockOnStart').checked = Boolean(state.profile.lockOnStart);
+        const gci = document.getElementById('googleClientIdInput');
+        if (gci) gci.value = state.profile.googleClientId || '';
+        renderProfileEditPreviews();
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderProfileEditPreviews() {
+      const preview = document.getElementById('editAvatarPreview');
+      if (preview) {
+        preview.innerHTML = getAvatarMarkup();
+        preview.style.borderColor = state.profile.frameColor || '#e08982';
+      }
+      const grid = document.getElementById('presetAvatarsGrid');
+      if (grid) {
+        const localBtns = PRESET_AVATARS.map(p => {
+          const active = state.profile.avatarType === 'preset' && state.profile.avatarPreset === p.id;
+          return `<button type="button" data-preset="${p.id}" data-mode="preset" class="voxel-btn w-12 h-12 p-0.5 overflow-hidden ${active ? 'border-[var(--accent)]' : ''}" title="${p.label} (16x16 офлайн)">${getAvatarMarkup({ ...state.profile, avatarType: 'preset', avatarPreset: p.id })}</button>`;
+        }).join('');
+        grid.innerHTML = `<div class="w-full flex flex-wrap gap-1.5">${localBtns}</div>`;
+        grid.querySelectorAll('button[data-preset]').forEach(btn => {
+          btn.onclick = () => {
+            state.profile.avatarType = 'preset';
+            state.profile.avatarPreset = btn.dataset.preset;
+            renderProfileEditPreviews();
+          };
+        });
+      }
+      const frames = document.getElementById('avatarFrameColors');
+      if (frames) {
+        frames.innerHTML = FRAME_COLORS.map(c => {
+          const active = state.profile.frameColor === c;
+          return `<button type="button" data-frame="${c}" class="w-6 h-6 border-2 ${active ? 'border-white scale-110' : 'border-black/60'} cursor-pointer" style="background:${c}"></button>`;
+        }).join('');
+        frames.querySelectorAll('button[data-frame]').forEach(btn => {
+          btn.onclick = () => {
+            state.profile.frameColor = btn.dataset.frame;
+            renderProfileEditPreviews();
+          };
+        });
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    let undoTimer = null;
+    let pendingUndo = null;
+    function showUndoToast(message, onUndo) {
+      const box = document.getElementById('undoToast');
+      const txt = document.getElementById('undoToastText');
+      if (!box || !txt) return;
+      pendingUndo = onUndo;
+      txt.textContent = message;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        pendingUndo = null;
+      }, 5500);
+    }
+
+    // Таймер сна (Sleep Timer)
+    let sleepTimerId = null;
+    let sleepRemainingSec = 0;
+    let sleepIntervalId = null;
+    function cycleSleepTimer() {
+      const btn = document.getElementById('sleepTimerBtn');
+      const steps = [0, 15, 30, 60];
+      const curMin = Math.ceil(sleepRemainingSec / 60);
+      const nextMin = curMin === 0 ? 15 : (curMin <= 15 ? 30 : (curMin <= 30 ? 60 : 0));
+      clearTimeout(sleepTimerId);
+      clearInterval(sleepIntervalId);
+      sleepRemainingSec = nextMin * 60;
+      if (nextMin === 0) {
+        if (btn) { btn.textContent = 'ZZZ'; btn.style.borderColor = ''; }
+        showToast('Таймер сна выключен. Значит, не спим.');
+        return;
+      }
+      if (btn) { btn.textContent = `${nextMin}m`; btn.style.borderColor = 'var(--accent-2)'; }
+      showToast(`Таймер сна: ${nextMin} мин. Потом тишина.`);
+      sleepIntervalId = setInterval(() => {
+        sleepRemainingSec = Math.max(0, sleepRemainingSec - 1);
+        const m = Math.ceil(sleepRemainingSec / 60);
+        if (btn) btn.textContent = sleepRemainingSec > 0 ? `${m}m` : 'ZZZ';
+      }, 1000);
+      sleepTimerId = setTimeout(() => {
+        clearInterval(sleepIntervalId);
+        sleepRemainingSec = 0;
+        if (btn) { btn.textContent = 'ZZZ'; btn.style.borderColor = ''; }
+        if (state.isPlaying) togglePlayPause();
+        showToast('Таймер сна: всё, на сегодня хватит.');
+      }, sleepRemainingSec * 1000);
+    }
+
+    let audioCtx = null;
+    let masterGain = null;
+    let analyserNode = null;
+    let eqFilters = [];
+    let mediaSourceCreated = false;
+    let seqInterval = null;
+    let seqStep = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 64;
+        eqFilters = EQ_FREQS.map((freq, idx) => {
+          const f = audioCtx.createBiquadFilter();
+          f.type = idx === 0 ? 'lowshelf' : (idx === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking');
+          f.frequency.value = freq;
+          f.gain.value = state.eq[idx] || 0;
+          return f;
+        });
+        for (let i = 0; i < eqFilters.length - 1; i++) {
+          eqFilters[i].connect(eqFilters[i + 1]);
+        }
+        eqFilters[eqFilters.length - 1].connect(masterGain);
+        masterGain.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function connectRealAudioEQ() {
+      try {
+        ensureAudioContext();
+        if (!mediaSourceCreated) {
+          const src = audioCtx.createMediaElementSource(audioEl);
+          src.connect(eqFilters[0]);
+          mediaSourceCreated = true;
+        }
+      } catch (e) {
+        console.warn('EQ connect fallback:', e);
+      }
+    }
+
+    function updateVolumeGain() {
+      const vol = state.isMuted ? 0 : state.volume / 100;
+      audioEl.volume = vol;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.03);
+      }
+    }
+
+    function startSynthEngine(track) {
+      stopSynthEngine();
+      ensureAudioContext();
+      updateVolumeGain();
+      const seed = hashString(track.title + '|' + track.artist);
+      const scales = [
+        [220, 261.63, 293.66, 329.63, 392, 440],
+        [246.94, 293.66, 329.63, 369.99, 440, 493.88],
+        [196, 233.08, 261.63, 293.66, 349.23, 392]
+      ];
+      const scale = scales[seed % scales.length];
+      seqStep = 0;
+      seqInterval = setInterval(() => {
+        if (!state.isPlaying) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = seqStep % 4 === 0 ? 'triangle' : 'sine';
+        osc.frequency.value = scale[(seed + seqStep * 3) % scale.length] * (seqStep % 4 === 0 ? 0.5 : 1);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(g);
+        g.connect(eqFilters[0]);
+        osc.start(now);
+        osc.stop(now + 0.38);
+        seqStep++;
+      }, 320);
+    }
+
+    function stopSynthEngine() {
+      if (seqInterval) {
+        clearInterval(seqInterval);
+        seqInterval = null;
+      }
+    }
+
+    function getTrackAudioSrc(track) {
+      if (!track) return null;
+      if (sessionObjectUrls.has(track.id)) return sessionObjectUrls.get(track.id);
+      if (track.audioUrl) return track.audioUrl;
+      return null;
+    }
+
+    function stopAllAudio() {
+      stopSynthEngine();
+      audioEl.pause();
+    }
+
+    function startTrackAudio(track, resetTime = false) {
+      stopAllAudio();
+      const src = getTrackAudioSrc(track);
+      if (src) {
+        connectRealAudioEQ();
+        if (audioEl.src !== src) audioEl.src = src;
+        audioEl.playbackRate = state.playbackRate || 1.0;
+        if (resetTime) audioEl.currentTime = 0;
+        // Плавный fade-in при crossfade
+        if (state.crossfade > 0 && masterGain && audioCtx) {
+          const targetVol = state.isMuted ? 0 : state.volume / 100;
+          masterGain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+          masterGain.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + Math.min(2.5, state.crossfade * 0.4));
+        }
+        audioEl.play().catch(() => {
+          showToast('Не удалось воспроизвести ссылку — включён синтезатор');
+          startSynthEngine(track);
+        });
+      } else {
+        startSynthEngine(track);
+      }
+      updateMediaSession(track);
+    }
+
+    function updateMediaSession(track) {
+      if (!('mediaSession' in navigator) || !track) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: track.tag || 'VOXELIFY',
+          artwork: track.coverUrl ? [{ src: track.coverUrl, sizes: '300x300', type: 'image/png' }] : []
+        });
+        navigator.mediaSession.setActionHandler('play', () => { if (!state.isPlaying) togglePlayPause(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (state.isPlaying) togglePlayPause(); });
+        navigator.mediaSession.setActionHandler('previoustrack', playPrevTrack);
+        navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
+      } catch {}
+    }
+
+    // Извлечение доминирующего цвета обложки для живого фона
+    function applyDynamicBackdrop(track) {
+      const npModal = document.getElementById('nowPlayingModal');
+      if (!npModal) return;
+      if (!track || !track.coverUrl) {
+        npModal.style.background = '';
+        return;
+      }
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 16; c.height = 16;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const d = ctx.getImageData(0, 0, 16, 16).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+          r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+          npModal.style.background = `radial-gradient(circle at 30% 40%, rgba(${r},${g},${b},0.48), rgba(18,14,19,0.96) 70%)`;
+        };
+        img.src = track.coverUrl;
+      } catch {
+        npModal.style.background = '';
+      }
+    }
+
+    // Парсер LRC текста [mm:ss.xx] Строка
+    function parseLrc(text) {
+      const lines = (text || '').split('\n');
+      const result = [];
+      const re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)/;
+      for (const line of lines) {
+        const m = line.match(re);
+        if (m) {
+          const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + (m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0);
+          result.push({ time: sec, text: m[4] || '' });
+        }
+      }
+      return result.length >= 2 ? result.sort((a, b) => a.time - b.time) : null;
+    }
+
+    function renderLyricsContent(container, track) {
+      if (!container) return;
+      if (!track) {
+        container.textContent = 'Выберите трек, чтобы увидеть текст.';
+        return;
+      }
+      const raw = track.lyrics || '';
+      if (!raw.trim()) {
+        container.textContent = 'Текст для этого трека пока не добавлен.';
+        return;
+      }
+      const lrc = parseLrc(raw);
+      if (!lrc) {
+        container.textContent = raw;
+        return;
+      }
+      container.innerHTML = lrc.map((row, idx) =>
+        `<div class="lrc-line" data-lrc-time="${row.time}" data-lrc-idx="${idx}">${escapeHtml(row.text) || '♪'}</div>`
+      ).join('');
+      container.querySelectorAll('.lrc-line').forEach(el => {
+        el.onclick = () => {
+          const t = Number(el.dataset.lrcTime);
+          state.currentTime = t;
+          if (getTrackAudioSrc(track)) audioEl.currentTime = t;
+          updateProgressUI();
+        };
+      });
+    }
+
+    function syncLrcHighlight() {
+      const cur = state.currentTime;
+      ['lyricsView', 'npLyrics'].forEach(id => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        const lines = Array.from(box.querySelectorAll('.lrc-line'));
+        if (!lines.length) return;
+        let activeIdx = -1;
+        for (let i = 0; i < lines.length; i++) {
+          if (cur >= Number(lines[i].dataset.lrcTime)) activeIdx = i;
+        }
+        lines.forEach((el, idx) => el.classList.toggle('active', idx === activeIdx));
+      });
+    }
+    function startTimers() {
+      const freqData = new Uint8Array(32);
+      setInterval(() => {
+        const useRealFreq = state.isPlaying && analyserNode && audioCtx && audioCtx.state === 'running';
+        if (useRealFreq) analyserNode.getByteFrequencyData(freqData);
+        barElements.forEach((b, i) => {
+          if (state.isPlaying) {
+            const pct = useRealFreq
+              ? Math.min(100, Math.max(12, Math.round((freqData[i] / 255) * 100)))
+              : Math.min(100, Math.max(18, Math.round((Math.sin(Date.now() * 0.008 + i * 0.6) * 0.5 + 0.5) * 65 + Math.random() * 35)));
+            b.style.height = pct + '%';
+            b.style.backgroundColor = pct > 75 ? 'var(--accent)' : (pct > 45 ? 'var(--accent-2)' : 'var(--lavender)');
+          } else {
+            b.style.height = '18%';
+            b.style.backgroundColor = 'var(--surface)';
+          }
+        });
+
+        const track = getCurrentTrack();
+        if (state.isPlaying && track && !getTrackAudioSrc(track)) {
+          state.currentTime += 0.15 * (state.playbackRate || 1);
+          if (state.currentTime >= track.duration) {
+            if (state.repeat) state.currentTime = 0;
+            else playNextTrack();
+          }
+          updateProgressUI();
+        }
+        if (state.isPlaying) syncLrcHighlight();
+      }, 120);
+    }
+
+    function getCurrentTrack() {
+      return state.tracks.find(t => t.id === state.currentTrackId) || null;
+    }
+
+    function getFilteredTracks() {
+      let list = [];
+      if (state.currentView === 'home' || state.currentView === 'library') {
+        list = [...state.tracks];
+      } else if (state.currentView === 'liked') {
+        list = state.tracks.filter(t => t.liked);
+      } else if (state.currentView === 'history') {
+        list = state.history.map(id => state.tracks.find(t => t.id === id)).filter(Boolean);
+      } else if (state.currentView === 'top') {
+        list = [...state.tracks].filter(t => (t.plays || 0) > 0).sort((a, b) => (b.plays || 0) - (a.plays || 0));
+      } else if (state.currentView === 'recent') {
+        list = [...state.tracks].slice(0, 20);
+      } else if (state.currentView === 'forgotten') {
+        list = state.tracks.filter(t => (t.plays || 0) === 0);
+      } else {
+        const pl = state.playlists.find(p => p.id === state.currentView);
+        list = pl ? state.tracks.filter(t => pl.trackIds.includes(t.id)) : [...state.tracks];
+      }
+
+      if (state.activeTag !== 'ALL') {
+        list = list.filter(t => (t.tag || '').toLowerCase() === state.activeTag.toLowerCase());
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter(t =>
+          t.title.toLowerCase().includes(q) ||
+          t.artist.toLowerCase().includes(q) ||
+          (t.tag || '').toLowerCase().includes(q)
+        );
+      }
+
+      if (state.sortBy !== 'none') {
+        list.sort((a, b) => {
+          if (state.sortBy === 'duration') return ((a.duration || 0) - (b.duration || 0)) * state.sortDir;
+          return (a[state.sortBy] || '').localeCompare(b[state.sortBy] || '') * state.sortDir;
+        });
+      }
+      return list;
+    }
+
+    function addToQueue(trackId) {
+      state.queue.push(trackId);
+      saveState();
+      renderQueue();
+      showToast('Добавлено в очередь');
+    }
+
+    function renderQueue() {
+      const box = document.getElementById('queueList');
+      if (!box) return;
+      if (state.queue.length === 0) {
+        box.innerHTML = '<p class="text-[11px] text-[var(--muted)] p-2">Очередь пуста. Как и мои амбиции в понедельник.</p>';
+        return;
+      }
+      box.innerHTML = '';
+      state.queue.forEach((id, idx) => {
+        const t = state.tracks.find(x => x.id === id);
+        if (!t) return;
+        const item = document.createElement('div');
+        item.className = 'voxel-surface p-2 flex items-center justify-between gap-2 text-xs';
+        item.innerHTML = `
+          <div class="min-w-0 flex-1 cursor-pointer">
+            <div class="truncate font-bold text-[var(--cream)]">${idx + 1}. ${escapeHtml(t.title)}</div>
+            <div class="truncate text-[10px] text-[var(--muted)]">${escapeHtml(t.artist)}</div>
+          </div>
+          <button class="q-del voxel-btn px-1.5 py-0.5 text-[9px] font-pixel">X</button>
+        `;
+        item.querySelector('.min-w-0').onclick = () => {
+          state.queue.splice(idx, 1);
+          playTrack(t.id);
+        };
+        item.querySelector('.q-del').onclick = () => {
+          state.queue.splice(idx, 1);
+          saveState();
+          renderQueue();
+        };
+        box.appendChild(item);
+      });
+    }
+
+    function getCoverMarkup(track) {
+      if (track && track.coverUrl) {
+        return `<img src="${escapeHtml(track.coverUrl)}" alt="${escapeHtml(track.title || 'cover')}" class="w-full h-full object-cover block" />`;
+      }
+      return getCoverSvg(track?.theme || 'coral', (track?.title || '') + '|' + (track?.artist || ''));
+    }
+
+    function parseDuration(str) {
+      if (!str) return 180;
+      const parts = String(str).trim().split(':').map(Number);
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        return Math.max(1, parts[0] * 60 + parts[1]);
+      }
+      const n = Number(str);
+      return !isNaN(n) && n > 0 ? Math.floor(n) : 180;
+    }
+
+    async function fetchAlbumCover(title, artist) {
+      try {
+        const q = encodeURIComponent(`${artist} ${title}`.trim());
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&limit=1`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const item = data?.results?.[0];
+        return item?.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '600x600bb') : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r.toString().padStart(2, '0')}`;
+    }
+
+    function updateProgressUI() {
+      const track = getCurrentTrack();
+      const dur = track ? (track.duration || 0) : 0;
+      const pct = dur > 0 ? Math.min(100, (state.currentTime / dur) * 100) : 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('currentTimeEl').textContent = formatTime(state.currentTime);
+      document.getElementById('totalTimeEl').textContent = formatTime(dur);
+    }
+
+    function switchView(view) {
+      state.currentView = view;
+      updateHeader();
+      renderTrackList();
+      document.getElementById('mobileDrawer').classList.add('hidden');
+    }
+
+    function playTrack(trackId) {
+      const track = state.tracks.find(t => t.id === trackId);
+      if (!track) return;
+      if (state.currentTrackId === trackId && state.isPlaying) {
+        togglePlayPause();
+        return;
+      }
+      state.currentTrackId = trackId;
+      state.currentTime = 0;
+      state.isPlaying = true;
+      track.plays = (track.plays || 0) + 1;
+      // История прослушиваний
+      state.history = [trackId, ...state.history.filter(id => id !== trackId)].slice(0, 50);
+      startTrackAudio(track, true);
+      saveState();
+      updatePlayerBar();
+      renderQueue();
+      renderTrackList();
+    }
+
+    function togglePlayPause() {
+      const track = getCurrentTrack();
+      if (!track) return;
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) startTrackAudio(track, false);
+      else stopAllAudio();
+      updatePlayerBar();
+      renderTrackList();
+    }
+
+    function playNextTrack() {
+      if (state.queue.length > 0) {
+        const nextId = state.queue.shift();
+        if (state.tracks.some(t => t.id === nextId)) {
+          playTrack(nextId);
+          return;
+        }
+      }
+      const list = getFilteredTracks();
+      if (list.length === 0) return;
+      if (state.shuffle && list.length > 1) {
+        const cur = list.findIndex(t => t.id === state.currentTrackId);
+        let n;
+        do { n = Math.floor(Math.random() * list.length); } while (n === cur);
+        playTrack(list[n].id);
+        return;
+      }
+      const idx = list.findIndex(t => t.id === state.currentTrackId);
+      playTrack(list[(idx + 1) % list.length].id);
+    }
+
+    function playPrevTrack() {
+      const list = getFilteredTracks();
+      if (list.length === 0) return;
+      if (state.currentTime > 3) {
+        state.currentTime = 0;
+        if (getTrackAudioSrc(getCurrentTrack())) audioEl.currentTime = 0;
+        updateProgressUI();
+        return;
+      }
+      const idx = list.findIndex(t => t.id === state.currentTrackId);
+      playTrack(list[(idx - 1 + list.length) % list.length].id);
+    }
+
+    function toggleLike(trackId) {
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+      t.liked = !t.liked;
+      saveState();
+      updatePlayerBar();
+      renderTrackList();
+    }
+
+    function deleteTrack(trackId) {
+      const trackIdx = state.tracks.findIndex(t => t.id === trackId);
+      const trackSnapshot = trackIdx > -1 ? { ...state.tracks[trackIdx] } : null;
+      if (!trackSnapshot) return;
+
+      const prevHistory = [...state.history];
+      const prevQueue = [...state.queue];
+      const prevPlaylists = state.playlists.map(p => ({ ...p, trackIds: [...p.trackIds] }));
+      const prevCurrentId = state.currentTrackId;
+
+      state.tracks = state.tracks.filter(t => t.id !== trackId);
+      state.history = state.history.filter(id => id !== trackId);
+      state.queue = state.queue.filter(id => id !== trackId);
+      state.playlists.forEach(p => { p.trackIds = p.trackIds.filter(id => id !== trackId); });
+
+      if (state.currentTrackId === trackId) {
+        stopAllAudio();
+        state.isPlaying = false;
+        state.currentTime = 0;
+        state.currentTrackId = state.tracks[0]?.id || null;
+      }
+      saveState();
+      renderTagBar();
+      updateHeader();
+      updatePlayerBar();
+      renderQueue();
+      renderTrackList();
+
+      let undone = false;
+      showUndoToast(`Трек «${trackSnapshot.title}» удалён`, () => {
+        undone = true;
+        state.tracks.splice(trackIdx, 0, trackSnapshot);
+        state.history = prevHistory;
+        state.queue = prevQueue;
+        state.playlists = prevPlaylists;
+        if (prevCurrentId === trackId) state.currentTrackId = trackId;
+        saveState();
+        renderTagBar();
+        updateHeader();
+        updatePlayerBar();
+        renderQueue();
+        renderTrackList();
+        showToast('Трек восстановлен!');
+      });
+
+      // Удаляем файл из IndexedDB только если пользователь не нажал «Отменить»
+      setTimeout(() => {
+        if (!undone && !state.tracks.some(t => t.id === trackId)) {
+          deleteAudioBlob(trackId);
+          if (sessionObjectUrls.has(trackId)) {
+            URL.revokeObjectURL(sessionObjectUrls.get(trackId));
+            sessionObjectUrls.delete(trackId);
+          }
+        }
+      }, 6000);
+    }
+
+    function openAssignPlaylistModal(trackId) {
+      state.assigningTrackId = trackId;
+      const track = state.tracks.find(t => t.id === trackId);
+      document.getElementById('assignTrackTitle').textContent = track ? `${track.title} — ${track.artist}` : '';
+      const box = document.getElementById('assignPlaylistOptions');
+      if (state.playlists.length === 0) {
+        box.innerHTML = '<p class="text-xs text-[var(--muted)]">Сначала создай плейлист в левой панели (+).</p>';
+      } else {
+        box.innerHTML = '';
+        state.playlists.forEach(pl => {
+          const added = pl.trackIds.includes(trackId);
+          const btn = document.createElement('button');
+          btn.className = `voxel-btn px-3 py-2 text-xs flex items-center justify-between ${added ? 'border-[var(--accent-2)] text-[var(--accent-2)]' : ''}`;
+          btn.innerHTML = `<span>♪ ${escapeHtml(pl.name)}</span><span class="font-pixel text-[10px]">${added ? 'OK' : '+'}</span>`;
+          btn.onclick = () => {
+            if (pl.trackIds.includes(trackId)) pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+            else pl.trackIds.push(trackId);
+            saveState();
+            renderPlaylists();
+            openAssignPlaylistModal(trackId);
+          };
+          box.appendChild(btn);
+        });
+      }
+      const m = document.getElementById('assignPlaylistModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function renderPlaylists() {
+      const container = document.getElementById('playlistList');
+      if (!container) return;
+      container.innerHTML = '';
+      state.playlists.forEach(pl => {
+        const row = document.createElement('div');
+        const active = state.currentView === pl.id;
+        row.className = `voxel-btn px-2 py-1.5 text-xs flex items-center justify-between gap-1 ${active ? 'nav-active' : ''}`;
+        row.innerHTML = `
+          <button class="pl-open flex-1 text-left truncate">♪ ${escapeHtml(pl.name)}</button>
+          <span class="text-[10px] text-[var(--muted)] mr-1">${pl.trackIds.length}</span>
+          <button class="pl-ren text-[10px] text-[var(--muted)] hover:text-[var(--cream)] px-0.5" title="Переименовать">✎</button>
+          <button class="pl-del text-[10px] text-[var(--muted)] hover:text-[var(--accent)] px-0.5" title="Удалить">×</button>
+        `;
+        row.querySelector('.pl-open').onclick = () => switchView(pl.id);
+        row.querySelector('.pl-ren').onclick = (e) => {
+          e.stopPropagation();
+          const input = document.getElementById('newPlaylistName');
+          document.getElementById('playlistModal').classList.remove('hidden');
+          document.getElementById('playlistModal').classList.add('flex');
+          input.value = pl.name;
+          input.dataset.renameId = pl.id;
+        };
+        row.querySelector('.pl-del').onclick = (e) => {
+          e.stopPropagation();
+          const plIdx = state.playlists.findIndex(p => p.id === pl.id);
+          const plSnapshot = plIdx > -1 ? { ...state.playlists[plIdx], trackIds: [...state.playlists[plIdx].trackIds] } : null;
+          if (!plSnapshot) return;
+          const prevView = state.currentView;
+          state.playlists = state.playlists.filter(p => p.id !== pl.id);
+          if (state.currentView === pl.id) state.currentView = 'home';
+          saveState();
+          renderPlaylists();
+          updateHeader();
+          renderTrackList();
+          showUndoToast(`Плейлист «${plSnapshot.name}» удалён`, () => {
+            state.playlists.splice(plIdx, 0, plSnapshot);
+            state.currentView = prevView;
+            saveState();
+            renderPlaylists();
+            updateHeader();
+            renderTrackList();
+            showToast('Плейлист восстановлен!');
+          });
+        };
+
+        // Drop трека в плейлист
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          row.classList.add('drag-over-playlist');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over-playlist'));
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over-playlist');
+          const trackId = state.draggedTrackId;
+          if (trackId && !pl.trackIds.includes(trackId)) {
+            pl.trackIds.push(trackId);
+            saveState();
+            renderPlaylists();
+            showToast(`Добавлено в «${pl.name}»`);
+          }
+        });
+        container.appendChild(row);
+      });
+    }
+
+    function renderTrackList() {
+      const container = document.getElementById('trackListContainer');
+      const tableHeader = document.getElementById('tableHeader');
+      if (state.currentView === 'profile') {
+        if (tableHeader) tableHeader.classList.add('hidden');
+        const totalPlays = state.tracks.reduce((s, t) => s + (t.plays || 0), 0);
+        const totalSec = state.tracks.reduce((s, t) => s + (t.duration || 0) * (t.plays || 0), 0);
+        const hours = (totalSec / 3600).toFixed(1);
+        const likedCount = state.tracks.filter(t => t.liked).length;
+        const badges = [
+          { title: 'МЕЛОМАН', desc: '10+ треков. Уже не случайность.', ok: state.tracks.length >= 10 },
+          { title: 'ФАНАТ', desc: '5+ лайков. Значит, что-то зашло.', ok: likedCount >= 5 },
+          { title: 'ЗАВИСАЮ', desc: '25+ прослушиваний. Пора бы и воды попить.', ok: totalPlays >= 25 },
+          { title: 'КУРАТОР', desc: '3+ плейлиста. Любишь порядок.', ok: state.playlists.length >= 3 }
+        ];
+        const tagCounts = {};
+        state.tracks.forEach(t => {
+          const tag = (t.tag || 'Без тега').trim() || 'Без тега';
+          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        });
+        const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const maxTagCount = sortedTags.length ? sortedTags[0][1] : 1;
+        container.innerHTML = `
+          <div class="p-4 sm:p-5 flex flex-col gap-4">
+            <div class="voxel-surface overflow-hidden relative">
+              <div class="h-28 sm:h-36 w-full bg-gradient-to-r from-[var(--surface)] via-[var(--lavender)]/40 to-[var(--accent)]/40 bg-cover bg-center" style="${state.profile.bannerImage ? `background-image:url('${escapeHtml(state.profile.bannerImage)}')` : ''}"></div>
+              <div class="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 -mt-10 relative">
+                <div class="flex items-end gap-3">
+                  <div class="w-20 h-20 border-4 bg-[var(--bg-panel)] overflow-hidden flex items-center justify-center pixel-art-shadow" style="border-color:${escapeHtml(state.profile.frameColor || '#e08982')}">${getAvatarMarkup()}</div>
+                  <div class="pb-1">
+                    <div class="font-pixel text-base sm:text-lg text-[var(--cream)]">${escapeHtml(state.isLocked ? 'ГОСТЬ' : (state.profile.name || 'ГОСТЬ'))}</div>
+                    <div class="text-[10px] text-[var(--muted)] font-pixel">${state.profile.registered ? 'ПРОФИЛЬ АКТИВЕН' : 'РЕЖИМ ГОСТЯ'}</div>
+                  </div>
+                </div>
+                <button id="openProfileEditFromPage" class="voxel-btn voxel-btn-accent px-3 py-1.5 text-[10px] font-pixel">${state.profile.registered ? 'НАСТРОИТЬ ПРОФИЛЬ' : 'РЕГИСТРАЦИЯ'}</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="voxel-surface p-3 text-center"><div class="font-pixel text-xl text-[var(--accent)]">${state.tracks.length}</div><div class="text-[10px] text-[var(--muted)] mt-1">ТРЕКОВ</div></div>
+              <div class="voxel-surface p-3 text-center"><div class="font-pixel text-xl text-[var(--accent-2)]">${totalPlays}</div><div class="text-[10px] text-[var(--muted)] mt-1">ПРОСЛУШИВАНИЙ</div></div>
+              <div class="voxel-surface p-3 text-center"><div class="font-pixel text-xl text-[var(--lavender)]">${hours}ч</div><div class="text-[10px] text-[var(--muted)] mt-1">НАСЛУШАНО</div></div>
+              <div class="voxel-surface p-3 text-center"><div class="font-pixel text-xl text-[var(--cream)]">${likedCount}</div><div class="text-[10px] text-[var(--muted)] mt-1">ЛЮБИМЫХ</div></div>
+            </div>
+            <div>
+              <h3 class="font-pixel text-xs text-[var(--accent)] mb-2">ДОСТИЖЕНИЯ</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${badges.map(b => `
+                  <div class="voxel-surface p-3 flex items-center justify-between ${b.ok ? 'border-[var(--accent-2)]' : 'opacity-50'}">
+                    <div>
+                      <div class="font-pixel text-xs text-[var(--cream)]">${b.title}</div>
+                      <div class="text-[10px] text-[var(--muted)] mt-0.5">${b.desc}</div>
+                    </div>
+                    <span class="font-pixel text-[10px]">${b.ok ? 'OK' : '—'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <h3 class="font-pixel text-xs text-[var(--accent-2)] mb-2">СТАТИСТИКА ПО ЖАНРАМ / ТЕГАМ</h3>
+              <div class="voxel-surface p-3 flex flex-col gap-2">
+                ${sortedTags.length ? sortedTags.map(([tag, count]) => {
+                  const pct = state.tracks.length ? Math.round((count / state.tracks.length) * 100) : 0;
+                  const barW = Math.max(6, Math.round((count / maxTagCount) * 100));
+                  return `
+                    <div class="flex items-center gap-2 text-[11px]">
+                      <span class="w-24 truncate text-[var(--cream)]">#${escapeHtml(tag)}</span>
+                      <div class="flex-1 h-3 bg-black/50 border border-[var(--surface-light)] overflow-hidden">
+                        <div class="h-full bg-[var(--accent-2)]" style="width:${barW}%"></div>
+                      </div>
+                      <span class="w-16 text-right font-mono text-[10px] text-[var(--muted)]">${count} (${pct}%)</span>
+                    </div>
+                  `;
+                }).join('') : '<p class="text-[11px] text-[var(--muted)]">Добавь треки с тегами, чтобы увидеть график.</p>'}
+              </div>
+            </div>
+          </div>
+        `;
+        const pBtn = document.getElementById('openProfileEditFromPage');
+        if (pBtn) pBtn.onclick = () => openAuthModal(state.isLocked ? 'login' : 'edit');
+        return;
+      }
+      if (tableHeader) tableHeader.classList.remove('hidden');
+
+      const tracks = getFilteredTracks();
+      container.innerHTML = '';
+
+      if (tracks.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center text-[var(--muted)] text-xs">
+            <p class="font-pixel text-[var(--accent)] mb-2">[ ТИШИНА ]</p>
+            <p>Тут пока ничего нет. Нажми «+ Добавить трек» или брось .mp3 прямо сюда.</p>
+          </div>
+        `;
+        return;
+      }
+
+      tracks.forEach((track, idx) => {
+        const isCurrent = track.id === state.currentTrackId;
+        const hasAudio = Boolean(getTrackAudioSrc(track));
+        const row = document.createElement('div');
+        row.draggable = true;
+        row.className = `grid grid-cols-[28px_1fr_48px_104px] sm:grid-cols-[38px_46px_1.5fr_1fr_100px_42px_60px_116px] gap-2 px-3 py-2 items-center text-xs cursor-pointer ${
+          isCurrent ? 'bg-[var(--surface)] border-l-4 border-[var(--accent)]' : 'hover:bg-white/5'
+        }`;
+
+        row.innerHTML = `
+          <div class="text-center font-pixel text-[11px] ${isCurrent ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}">${isCurrent && state.isPlaying ? '♪' : idx + 1}</div>
+          <div class="hidden sm:block w-9 h-9 voxel-cover-frame">${getCoverMarkup(track)}</div>
+          <div class="min-w-0">
+            <div class="font-bold truncate ${isCurrent ? 'text-[var(--accent)]' : 'text-[var(--cream)]'}">
+              ${escapeHtml(track.title)}
+              ${track.hasLocalFile ? '<span class="text-[9px] text-[var(--accent-2)] font-pixel ml-1">DB</span>' : (hasAudio ? '<span class="text-[9px] text-[var(--accent-2)] font-pixel ml-1">MP3</span>' : '')}
+              ${(track.plays || 0) > 0 ? `<span class="text-[9px] text-[var(--muted)] ml-1">▶${track.plays}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-[var(--muted)] truncate sm:hidden">${escapeHtml(track.artist)}</div>
+          </div>
+          <div class="hidden sm:block text-[var(--muted)] truncate">${escapeHtml(track.artist)}</div>
+          <div class="hidden sm:block truncate text-[10px] text-[var(--accent-2)]">${track.tag ? '#' + escapeHtml(track.tag) : '—'}</div>
+          <div class="hidden sm:flex justify-center">
+            <button class="like-btn text-sm ${track.liked ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}">${track.liked ? '♥' : '♡'}</button>
+          </div>
+          <div class="text-right font-mono text-[11px] text-[var(--muted)]">${formatTime(track.duration)}</div>
+          <div class="flex items-center justify-center gap-1">
+            <button class="edit-btn voxel-btn px-1.5 py-0.5 text-[10px]" title="Редактировать">✎</button>
+            <button class="queue-btn voxel-btn px-1.5 py-0.5 text-[10px] font-pixel" title="В очередь">Q</button>
+            <button class="addpl-btn voxel-btn px-1.5 py-0.5 text-[10px] font-pixel" title="В плейлист">+</button>
+            <button class="del-btn voxel-btn px-1.5 py-0.5 text-[10px] font-pixel text-[var(--muted)] hover:text-[var(--accent)]" title="Удалить">X</button>
+          </div>
+        `;
+
+        // Drag & Drop сортировка
+        row.addEventListener('dragstart', () => { state.draggedTrackId = track.id; });
+        row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('drag-over-row'); });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over-row'));
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over-row');
+          if (!state.draggedTrackId || state.draggedTrackId === track.id) return;
+          const fromIdx = state.tracks.findIndex(t => t.id === state.draggedTrackId);
+          const toIdx = state.tracks.findIndex(t => t.id === track.id);
+          if (fromIdx > -1 && toIdx > -1) {
+            const [moved] = state.tracks.splice(fromIdx, 1);
+            state.tracks.splice(toIdx, 0, moved);
+            saveState();
+            renderTrackList();
+          }
+        });
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.like-btn') || e.target.closest('.del-btn') || e.target.closest('.addpl-btn') || e.target.closest('.queue-btn') || e.target.closest('.edit-btn')) return;
+          playTrack(track.id);
+        });
+        row.querySelector('.like-btn')?.addEventListener('click', () => toggleLike(track.id));
+        row.querySelector('.edit-btn').addEventListener('click', () => openEditTrackModal(track.id));
+        row.querySelector('.queue-btn').addEventListener('click', () => addToQueue(track.id));
+        row.querySelector('.del-btn').addEventListener('click', () => deleteTrack(track.id));
+        row.querySelector('.addpl-btn').addEventListener('click', () => openAssignPlaylistModal(track.id));
+
+        container.appendChild(row);
+      });
+    }
+
+    function openEditTrackModal(trackId) {
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+      document.getElementById('editTrackId').value = t.id;
+      document.getElementById('editTrackTitle').value = t.title;
+      document.getElementById('editTrackArtist').value = t.artist;
+      document.getElementById('editTrackTag').value = t.tag || '';
+      document.getElementById('editTrackAudioUrl').value = t.audioUrl || '';
+      const m = document.getElementById('editTrackModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function updateHeader() {
+      const titleEl = document.getElementById('viewTitle');
+      const statsEl = document.getElementById('viewStats');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-active', b.dataset.view === state.currentView));
+
+      if (state.currentView === 'home') titleEl.textContent = 'Главная';
+      else if (state.currentView === 'library') titleEl.textContent = 'Библиотека';
+      else if (state.currentView === 'liked') titleEl.textContent = 'Любимые треки';
+      else if (state.currentView === 'history') titleEl.textContent = 'История';
+      else if (state.currentView === 'top') titleEl.textContent = 'Топ прослушиваний';
+      else if (state.currentView === 'recent') titleEl.textContent = 'Недавно добавленные';
+      else if (state.currentView === 'forgotten') titleEl.textContent = 'Забытые треки';
+      else if (state.currentView === 'profile') titleEl.textContent = 'Профиль и ачивки';
+      else {
+        const pl = state.playlists.find(p => p.id === state.currentView);
+        titleEl.textContent = pl ? pl.name : 'Плейлист';
+      }
+      statsEl.textContent = state.currentView === 'profile' ? 'СТАТИСТИКА' : `${getFilteredTracks().length} трек(ов)`;
+      renderPlaylists();
+    }
+
+    function updatePlayerBar() {
+      const track = getCurrentTrack();
+      document.getElementById('playerTitle').textContent = track ? track.title : 'Нет трека';
+      document.getElementById('playerArtist').textContent = track ? track.artist : 'Добавьте песню';
+      document.getElementById('playerCover').innerHTML = track ? getCoverMarkup(track) : '<span class="font-pixel text-sm text-[var(--muted)]">♪</span>';
+      const likeBtn = document.getElementById('playerLikeBtn');
+      likeBtn.textContent = track?.liked ? '♥' : '♡';
+      likeBtn.style.color = track?.liked ? 'var(--accent)' : 'var(--cream)';
+      document.getElementById('playPauseBtn').textContent = state.isPlaying ? 'PAUSE' : 'PLAY';
+      document.getElementById('shuffleBtn').style.borderColor = state.shuffle ? 'var(--accent-2)' : '';
+      document.getElementById('repeatBtn').style.borderColor = state.repeat ? 'var(--accent)' : '';
+      // Мини-плеер
+      document.getElementById('miniTitle').textContent = track ? track.title : 'Нет трека';
+      document.getElementById('miniArtist').textContent = track ? track.artist : '—';
+      document.getElementById('miniCover').innerHTML = track ? getCoverMarkup(track) : '';
+      document.getElementById('miniPlayBtn').textContent = state.isPlaying ? 'PAUSE' : 'PLAY';
+      updateProgressUI();
+      updateLyricsPanel();
+      updateNowPlayingModal();
+    }
+
+    function updateNowPlayingModal() {
+      const track = getCurrentTrack();
+      const npCover = document.getElementById('npCover');
+      if (!npCover) return;
+      npCover.innerHTML = track ? getCoverMarkup(track) : '';
+      document.getElementById('npTitle').textContent = track ? track.title : 'Нет трека';
+      document.getElementById('npArtist').textContent = track ? track.artist : '—';
+      document.getElementById('npStats').textContent = track ? `ПРОСЛУШИВАНИЙ: ${track.plays || 0}${track.tag ? '  //  #' + track.tag : ''}` : '';
+      renderLyricsContent(document.getElementById('npLyrics'), track);
+      document.getElementById('npPlayPauseBtn').textContent = state.isPlaying ? 'PAUSE' : 'PLAY';
+      applyDynamicBackdrop(track);
+    }
+
+    function updateLyricsPanel() {
+      const track = getCurrentTrack();
+      document.getElementById('lyricsTrackName').textContent = track ? track.title : 'Нет трека';
+      renderLyricsContent(document.getElementById('lyricsView'), track);
+    }
+
+    let barElements = [];
+    function initVisualizer() {
+      const box = document.getElementById('visualizerBars');
+      if (!box) return;
+      box.innerHTML = '';
+      barElements = [];
+      for (let i = 0; i < 16; i++) {
+        const b = document.createElement('div');
+        b.className = 'flex-1 transition-all duration-100';
+        b.style.height = '18%';
+        b.style.backgroundColor = 'var(--surface)';
+        box.appendChild(b);
+        barElements.push(b);
+      }
+    }
+
+    function renderEqSliders() {
+      const box = document.getElementById('eqSliders');
+      if (!box) return;
+      box.innerHTML = '';
+      EQ_LABELS.forEach((label, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 text-[10px]';
+        row.innerHTML = `
+          <span class="w-12 text-[var(--muted)]">${label}</span>
+          <input type="range" min="-12" max="12" step="1" value="${state.eq[idx] || 0}" class="voxel-slider flex-1" />
+          <span class="w-8 text-right font-mono">${(state.eq[idx] || 0) > 0 ? '+' : ''}${state.eq[idx] || 0}</span>
+        `;
+        const slider = row.querySelector('input');
+        const val = row.querySelector('span:last-child');
+        slider.addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          state.eq[idx] = v;
+          val.textContent = (v > 0 ? '+' : '') + v;
+          if (eqFilters[idx]) eqFilters[idx].gain.value = v;
+          saveState();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    function renderTagBar() {
+      const bar = document.getElementById('tagFilterBar');
+      if (!bar) return;
+      const seen = new Set();
+      const uniqueTags = [];
+      state.tracks.forEach(t => {
+        const clean = (t.tag || '').trim();
+        const key = clean.toLowerCase();
+        if (clean && !seen.has(key)) {
+          seen.add(key);
+          uniqueTags.push(clean);
+        }
+      });
+      const tags = ['ALL', ...uniqueTags];
+      bar.innerHTML = tags.map(tag => `
+        <button data-tag="${escapeHtml(tag)}" class="tag-chip px-2 py-0.5 text-[10px] font-pixel ${state.activeTag.toLowerCase() === tag.toLowerCase() ? 'active' : ''}">${tag === 'ALL' ? 'ВСЕ' : '#' + escapeHtml(tag)}</button>
+      `).join('');
+      bar.querySelectorAll('.tag-chip').forEach(btn => {
+        btn.onclick = () => {
+          state.activeTag = btn.dataset.tag;
+          renderTagBar();
+          renderTrackList();
+          updateHeader();
+        };
+      });
+    }
+
+    function setupEvents() {
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+        btn.onclick = () => switchView(btn.dataset.view);
+      });
+      document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileDrawer').classList.remove('hidden');
+      document.getElementById('closeMobileDrawer').onclick = () => document.getElementById('mobileDrawer').classList.add('hidden');
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderTrackList();
+        updateHeader();
+      });
+
+      const luckyBtn = document.getElementById('luckyBtn');
+      if (luckyBtn) {
+        luckyBtn.onclick = () => {
+          const pool = state.tracks.length ? state.tracks : [];
+          if (!pool.length) {
+            showToast('Сначала добавь хоть один трек. Из воздуха не играю.');
+            return;
+          }
+          let pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pool.length > 1 && pick.id === state.currentTrackId) {
+            const others = pool.filter(t => t.id !== state.currentTrackId);
+            pick = others[Math.floor(Math.random() * others.length)];
+          }
+          playTrack(pick.id);
+          showToast(`🎲 Выпал: ${pick.title}. Судьба.`);
+        };
+      }
+
+      const undoActionBtn = document.getElementById('undoActionBtn');
+      if (undoActionBtn) {
+        undoActionBtn.onclick = () => {
+          if (typeof pendingUndo === 'function') {
+            const fn = pendingUndo;
+            pendingUndo = null;
+            clearTimeout(undoTimer);
+            const box = document.getElementById('undoToast');
+            if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
+            fn();
+          }
+        };
+      }
+
+      // Скачивание приложения как автономного HTML-файла
+      const downloadApp = () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          // Удаляем временный blob-манифест и сбрасываем открытые модалки/toast в копии
+          clone.querySelectorAll('link[rel="manifest"]').forEach(el => el.remove());
+          const toastEl = clone.querySelector('#toast');
+          if (toastEl) toastEl.classList.add('hidden');
+          const settingsEl = clone.querySelector('#settingsModal');
+          if (settingsEl) { settingsEl.classList.add('hidden'); settingsEl.classList.remove('flex'); }
+          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'VOXELIFY.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Файл VOXELIFY.html скачан!');
+        } catch (err) {
+          showToast('Не удалось скачать файл');
+        }
+      };
+      const dlBtn = document.getElementById('downloadAppBtn');
+      const dlBtnSettings = document.getElementById('downloadAppBtnSettings');
+      if (dlBtn) dlBtn.onclick = downloadApp;
+      if (dlBtnSettings) dlBtnSettings.onclick = downloadApp;
+
+      // Базовые контролы плеера
+      document.getElementById('playPauseBtn').onclick = togglePlayPause;
+      document.getElementById('nextBtn').onclick = playNextTrack;
+      document.getElementById('prevBtn').onclick = playPrevTrack;
+      document.getElementById('shuffleBtn').onclick = () => { state.shuffle = !state.shuffle; updatePlayerBar(); };
+      document.getElementById('repeatBtn').onclick = () => { state.repeat = !state.repeat; updatePlayerBar(); };
+      document.getElementById('playerLikeBtn').onclick = () => { if (state.currentTrackId) toggleLike(state.currentTrackId); };
+      document.getElementById('muteBtn').onclick = () => { state.isMuted = !state.isMuted; updateVolumeGain(); };
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        state.volume = Number(e.target.value);
+        state.isMuted = false;
+        document.getElementById('volumeText').textContent = state.volume + '%';
+        updateVolumeGain();
+        saveState();
+      });
+      document.getElementById('progressBar').onclick = (e) => {
+        const track = getCurrentTrack();
+        if (!track || !track.duration) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        state.currentTime = pct * track.duration;
+        if (getTrackAudioSrc(track)) audioEl.currentTime = state.currentTime;
+        updateProgressUI();
+      };
+
+      // Мини-плеер
+      const miniEl = document.getElementById('miniPlayer');
+      document.getElementById('toggleMiniPlayerBtn').onclick = () => { miniEl.classList.toggle('hidden'); miniEl.classList.toggle('flex'); };
+      document.getElementById('closeMiniPlayerBtn').onclick = () => { miniEl.classList.add('hidden'); miniEl.classList.remove('flex'); };
+      document.getElementById('miniPlayBtn').onclick = togglePlayPause;
+      document.getElementById('miniNextBtn').onclick = playNextTrack;
+      document.getElementById('miniPrevBtn').onclick = playPrevTrack;
+
+      // Профиль и модальные окна
+      document.getElementById('headerProfileBtn').onclick = () => openAuthModal(state.isLocked ? 'login' : 'edit');
+      document.getElementById('closeAuthModal').onclick = closeAuthModal;
+      document.getElementById('cancelProfileEditBtn').onclick = closeAuthModal;
+      document.getElementById('googleAuthBtn').onclick = signInWithGoogle;
+      document.getElementById('openSettingsBtn').onclick = () => { const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      document.getElementById('openSettingsBtnMobile').onclick = () => { const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      document.getElementById('closeSettingsModal').onclick = () => { const m = document.getElementById('settingsModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('openAddTrackBtn').onclick = () => { const m = document.getElementById('addTrackModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      const openAddMobile = document.getElementById('openAddTrackBtnMobile');
+      if (openAddMobile) openAddMobile.onclick = () => { const m = document.getElementById('addTrackModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      const railSettings = document.getElementById('railSettingsBtn');
+      if (railSettings) railSettings.onclick = () => { const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      const heroPlay = document.getElementById('heroPlayBtn');
+      if (heroPlay) {
+        heroPlay.onclick = () => {
+          const list = getFilteredTracks();
+          if (state.currentTrackId && list.some(t => t.id === state.currentTrackId)) togglePlayPause();
+          else if (list.length) playTrack(list[0].id);
+          else showToast('Добавь хотя бы один трек!');
+        };
+      }
+      document.getElementById('closeAddTrackModal').onclick = () => { const m = document.getElementById('addTrackModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('cancelAddTrack').onclick = () => { const m = document.getElementById('addTrackModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('openPlaylistModalBtn').onclick = () => { const m = document.getElementById('playlistModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+      document.getElementById('closePlaylistModal').onclick = () => { const m = document.getElementById('playlistModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('cancelPlaylistModal').onclick = () => { const m = document.getElementById('playlistModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('closeAssignModal').onclick = () => { const m = document.getElementById('assignPlaylistModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('closeEditTrackModal').onclick = () => { const m = document.getElementById('editTrackModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+      document.getElementById('cancelEditTrackBtn').onclick = () => { const m = document.getElementById('editTrackModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+
+      // Полноэкранный режим
+      const npModal = document.getElementById('nowPlayingModal');
+      const openNP = () => { if (npModal) { npModal.classList.remove('hidden'); npModal.classList.add('flex'); updateNowPlayingModal(); } };
+      document.getElementById('playerCover').onclick = openNP;
+      document.getElementById('playerTitle').onclick = openNP;
+      const closeNP = document.getElementById('closeNowPlayingBtn');
+      if (closeNP) closeNP.onclick = () => { npModal.classList.add('hidden'); npModal.classList.remove('flex'); };
+      const npPlay = document.getElementById('npPlayPauseBtn');
+      if (npPlay) npPlay.onclick = togglePlayPause;
+      const npNext = document.getElementById('npNextBtn');
+      if (npNext) npNext.onclick = playNextTrack;
+      const npPrev = document.getElementById('npPrevBtn');
+      if (npPrev) npPrev.onclick = playPrevTrack;
+
+      // Правая панель (Текст / Очередь / EQ)
+      document.querySelectorAll('.right-tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.right-tab-btn').forEach(b => b.classList.remove('nav-active'));
+          btn.classList.add('nav-active');
+          ['lyricsTab', 'queueTab', 'eqTab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+          const target = document.getElementById(btn.dataset.tab + 'Tab');
+          if (target) { target.classList.remove('hidden'); target.classList.add('flex'); }
+        };
+      });
+      document.getElementById('toggleSidePanelBtn').onclick = () => {
+        const rp = document.getElementById('rightPanel');
+        rp.classList.toggle('lg:flex');
+      };
+
+      // События HTML5 audio
+      audioEl.addEventListener('timeupdate', () => {
+        if (state.isPlaying && getTrackAudioSrc(getCurrentTrack())) {
+          state.currentTime = audioEl.currentTime;
+          updateProgressUI();
+        }
+      });
+      audioEl.addEventListener('loadedmetadata', () => {
+        const track = getCurrentTrack();
+        if (track && isFinite(audioEl.duration) && audioEl.duration > 0) {
+          track.duration = Math.floor(audioEl.duration);
+          audioEl.playbackRate = state.playbackRate || 1.0;
+          updateProgressUI();
+        }
+      });
+      audioEl.addEventListener('ended', () => {
+        if (state.repeat) {
+          audioEl.currentTime = 0;
+          audioEl.play().catch(() => {});
+        } else {
+          playNextTrack();
+        }
+      });
+
+      // Таймер сна
+      const sleepBtn = document.getElementById('sleepTimerBtn');
+      if (sleepBtn) sleepBtn.onclick = cycleSleepTimer;
+
+      // Очистить очередь / сохранить очередь как плейлист
+      const clearQBtn = document.getElementById('clearQueueBtn');
+      if (clearQBtn) {
+        clearQBtn.onclick = () => {
+          state.queue = [];
+          saveState();
+          renderQueue();
+          showToast('Очередь очищена');
+        };
+      }
+      const saveQBtn = document.getElementById('saveQueueAsPlaylistBtn');
+      if (saveQBtn) {
+        saveQBtn.onclick = () => {
+          if (!state.queue.length) { showToast('Очередь пуста'); return; }
+          const plId = 'pl_' + Date.now();
+          const name = `Очередь (${state.queue.length})`;
+          state.playlists.push({ id: plId, name, trackIds: [...new Set(state.queue)] });
+          saveState();
+          renderPlaylists();
+          showToast(`Создан плейлист «${name}»`);
+        };
+      }
+
+      // Сортировка по колонкам таблицы
+      document.querySelectorAll('.sort-col').forEach(col => {
+        col.onclick = () => {
+          const key = col.dataset.sort;
+          if (state.sortBy === key) state.sortDir *= -1;
+          else { state.sortBy = key; state.sortDir = 1; }
+          renderTrackList();
+        };
+      });
+
+      // Эквалайзер: пресеты, сброс, скорость и crossfade
+      const eqPresets = { flat: [0, 0, 0, 0, 0], bass: [6, 4, 0, -1, 1], vocal: [-2, 1, 4, 3, 0] };
+      document.querySelectorAll('.eq-preset').forEach(btn => {
+        btn.onclick = () => {
+          const p = eqPresets[btn.dataset.eq] || eqPresets.flat;
+          state.eq = [...p];
+          eqFilters.forEach((f, i) => { if (f) f.gain.value = state.eq[i]; });
+          renderEqSliders();
+          saveState();
+          showToast(`EQ: ${btn.dataset.eq.toUpperCase()}`);
+        };
+      });
+      const eqResetBtn = document.getElementById('eqResetBtn');
+      if (eqResetBtn) {
+        eqResetBtn.onclick = () => {
+          state.eq = [0, 0, 0, 0, 0];
+          eqFilters.forEach(f => { if (f) f.gain.value = 0; });
+          renderEqSliders();
+          saveState();
+        };
+      }
+      const speedSlider = document.getElementById('speedSlider');
+      if (speedSlider) {
+        speedSlider.value = state.playbackRate || 1;
+        document.getElementById('speedVal').textContent = (state.playbackRate || 1).toFixed(1) + 'x';
+        speedSlider.oninput = (e) => {
+          const v = Number(e.target.value);
+          state.playbackRate = v;
+          audioEl.playbackRate = v;
+          document.getElementById('speedVal').textContent = v.toFixed(1) + 'x';
+          saveState();
+        };
+      }
+      const crossfadeSlider = document.getElementById('crossfadeSlider');
+      if (crossfadeSlider) {
+        crossfadeSlider.value = state.crossfade || 0;
+        document.getElementById('crossfadeVal').textContent = (state.crossfade || 0) + 'с';
+        crossfadeSlider.oninput = (e) => {
+          const v = Number(e.target.value);
+          state.crossfade = v;
+          document.getElementById('crossfadeVal').textContent = v + 'с';
+          saveState();
+        };
+      }
+
+      // Форма: Добавить трек
+      const addTrackForm = document.getElementById('addTrackForm');
+      if (addTrackForm) {
+        addTrackForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const title = document.getElementById('newTrackTitle').value.trim();
+          const artist = document.getElementById('newTrackArtist').value.trim();
+          const tag = document.getElementById('newTrackTag').value.trim();
+          const durStr = document.getElementById('newTrackDuration').value.trim();
+          const audioUrl = document.getElementById('newTrackAudioUrl').value.trim();
+          const lyrics = document.getElementById('newTrackLyrics').value;
+          const audioFile = document.getElementById('newTrackAudioFile').files[0];
+          const coverFile = document.getElementById('newTrackCoverFile').files[0];
+          if (!title || !artist) return;
+
+          const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          let coverUrl = '';
+          if (coverFile) {
+            coverUrl = await new Promise(res => {
+              const r = new FileReader();
+              r.onload = () => res(r.result);
+              r.onerror = () => res('');
+              r.readAsDataURL(coverFile);
+            });
+          } else {
+            coverUrl = (await fetchAlbumCover(title, artist)) || '';
+          }
+
+          const track = {
+            id,
+            title,
+            artist,
+            tag,
+            duration: parseDuration(durStr),
+            audioUrl: audioFile ? '' : audioUrl,
+            hasLocalFile: Boolean(audioFile),
+            coverUrl,
+            lyrics,
+            theme: COVER_THEMES[state.tracks.length % COVER_THEMES.length].id,
+            liked: false,
+            plays: 0
+          };
+          if (audioFile) {
+            await saveAudioBlob(id, audioFile);
+            sessionObjectUrls.set(id, URL.createObjectURL(audioFile));
+          }
+          state.tracks.unshift(track);
+          if (!state.currentTrackId) state.currentTrackId = id;
+          saveState();
+          renderTagBar();
+          updateHeader();
+          renderTrackList();
+          updatePlayerBar();
+          addTrackForm.reset();
+          document.getElementById('addTrackModal').classList.add('hidden');
+          document.getElementById('addTrackModal').classList.remove('flex');
+          showToast(`Добавлен трек «${title}»`);
+        };
+      }
+
+      // Форма: Редактировать трек
+      const editTrackForm = document.getElementById('editTrackForm');
+      if (editTrackForm) {
+        editTrackForm.onsubmit = (e) => {
+          e.preventDefault();
+          const id = document.getElementById('editTrackId').value;
+          const t = state.tracks.find(x => x.id === id);
+          if (!t) return;
+          t.title = document.getElementById('editTrackTitle').value.trim() || t.title;
+          t.artist = document.getElementById('editTrackArtist').value.trim() || t.artist;
+          t.tag = document.getElementById('editTrackTag').value.trim();
+          t.audioUrl = document.getElementById('editTrackAudioUrl').value.trim();
+          saveState();
+          renderTagBar();
+          renderTrackList();
+          updatePlayerBar();
+          document.getElementById('editTrackModal').classList.add('hidden');
+          document.getElementById('editTrackModal').classList.remove('flex');
+          showToast('Трек обновлён');
+        };
+      }
+
+      // Форма: Создать / переименовать плейлист
+      const playlistForm = document.getElementById('playlistForm');
+      if (playlistForm) {
+        playlistForm.onsubmit = (e) => {
+          e.preventDefault();
+          const input = document.getElementById('newPlaylistName');
+          const name = input.value.trim();
+          if (!name) return;
+          const renameId = input.dataset.renameId;
+          if (renameId) {
+            const pl = state.playlists.find(p => p.id === renameId);
+            if (pl) pl.name = name;
+            delete input.dataset.renameId;
+          } else {
+            state.playlists.push({ id: 'pl_' + Date.now(), name, trackIds: [] });
+          }
+          input.value = '';
+          saveState();
+          renderPlaylists();
+          updateHeader();
+          document.getElementById('playlistModal').classList.add('hidden');
+          document.getElementById('playlistModal').classList.remove('flex');
+        };
+      }
+
+      // Drag & Drop аудио-файлов прямо на окно
+      const dropOverlay = document.getElementById('fileDropOverlay');
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+          if (dropOverlay) { dropOverlay.classList.remove('hidden'); dropOverlay.classList.add('flex'); }
+        }
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (e.relatedTarget === null && dropOverlay) {
+          dropOverlay.classList.add('hidden'); dropOverlay.classList.remove('flex');
+        }
+      });
+      window.addEventListener('drop', async (e) => {
+        if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+        const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('audio/'));
+        if (!files.length) return;
+        e.preventDefault();
+        if (dropOverlay) { dropOverlay.classList.add('hidden'); dropOverlay.classList.remove('flex'); }
+        for (const f of files) {
+          const base = f.name.replace(/\.[^/.]+$/, '');
+          const parts = base.split(' - ');
+          const artist = parts.length > 1 ? parts[0].trim() : 'Локальный файл';
+          const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : base.trim();
+          const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          await saveAudioBlob(id, f);
+          sessionObjectUrls.set(id, URL.createObjectURL(f));
+          state.tracks.unshift({
+            id, title, artist, tag: 'MP3', duration: 180,
+            audioUrl: '', hasLocalFile: true, coverUrl: '', lyrics: '',
+            theme: COVER_THEMES[state.tracks.length % COVER_THEMES.length].id, liked: false, plays: 0
+          });
+        }
+        saveState();
+        renderTagBar();
+        updateHeader();
+        renderTrackList();
+        showToast(`Добавлено файлов: ${files.length}`);
+      });
+
+      // Темы оформления
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.theme = btn.dataset.themePick;
+          applyAppearance();
+          saveState();
+        };
+      });
+
+      // Свой фон / обои
+      const bgFileInput = document.getElementById('bgFileInput');
+      if (bgFileInput) {
+        bgFileInput.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            state.bgImage = r.result;
+            applyAppearance();
+            saveState();
+            showToast('Фон обновлён');
+          };
+          r.readAsDataURL(f);
+        };
+      }
+      const bgOpacitySlider = document.getElementById('bgOpacitySlider');
+      if (bgOpacitySlider) {
+        bgOpacitySlider.value = state.bgOpacity;
+        bgOpacitySlider.oninput = (e) => {
+          state.bgOpacity = Number(e.target.value);
+          applyAppearance();
+          saveState();
+        };
+      }
+      const bgBlurSlider = document.getElementById('bgBlurSlider');
+      if (bgBlurSlider) {
+        bgBlurSlider.value = state.bgBlur;
+        bgBlurSlider.oninput = (e) => {
+          state.bgBlur = Number(e.target.value);
+          applyAppearance();
+          saveState();
+        };
+      }
+      const resetBgBtn = document.getElementById('resetBgBtn');
+      if (resetBgBtn) {
+        resetBgBtn.onclick = () => {
+          state.bgImage = '';
+          applyAppearance();
+          saveState();
+          showToast('Фон сброшен');
+        };
+      }
+
+      // Экспорт / Импорт JSON
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      if (exportJsonBtn) {
+        exportJsonBtn.onclick = () => {
+          const data = JSON.stringify({
+            profile: state.profile,
+            tracks: state.tracks,
+            playlists: state.playlists,
+            history: state.history,
+            queue: state.queue,
+            theme: state.theme,
+            bgImage: state.bgImage,
+            bgOpacity: state.bgOpacity,
+            bgBlur: state.bgBlur,
+            eq: state.eq,
+            playbackRate: state.playbackRate,
+            crossfade: state.crossfade
+          }, null, 2);
+          const blob = new Blob([data], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'voxelify_backup.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Резервная копия скачана');
+        };
+      }
+      const importJsonInput = document.getElementById('importJsonInput');
+      if (importJsonInput) {
+        importJsonInput.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const s = JSON.parse(r.result);
+              if (s.profile && typeof s.profile === 'object') state.profile = { ...state.profile, ...s.profile };
+              if (Array.isArray(s.tracks)) state.tracks = s.tracks;
+              if (Array.isArray(s.playlists)) state.playlists = s.playlists;
+              if (Array.isArray(s.history)) state.history = s.history;
+              if (Array.isArray(s.queue)) state.queue = s.queue;
+              if (s.theme) state.theme = s.theme;
+              if (typeof s.bgImage === 'string') state.bgImage = s.bgImage;
+              if (typeof s.bgOpacity === 'number') state.bgOpacity = s.bgOpacity;
+              if (typeof s.bgBlur === 'number') state.bgBlur = s.bgBlur;
+              if (Array.isArray(s.eq) && s.eq.length === 5) state.eq = s.eq;
+              if (typeof s.playbackRate === 'number') state.playbackRate = s.playbackRate;
+              if (typeof s.crossfade === 'number') state.crossfade = s.crossfade;
+              saveState();
+              applyAppearance();
+              updateHeaderProfileUI();
+              renderEqSliders();
+              renderTagBar();
+              renderQueue();
+              updateHeader();
+              renderTrackList();
+              updatePlayerBar();
+              const sp = document.getElementById('speedSlider');
+              const spv = document.getElementById('speedVal');
+              if (sp && spv) { sp.value = state.playbackRate; spv.textContent = state.playbackRate.toFixed(1) + 'x'; }
+              const cf = document.getElementById('crossfadeSlider');
+              const cfv = document.getElementById('crossfadeVal');
+              if (cf && cfv) { cf.value = state.crossfade; cfv.textContent = state.crossfade + 'с'; }
+              showToast('Библиотека импортирована!');
+            } catch {
+              showToast('Ошибка чтения JSON');
+            }
+          };
+          r.readAsText(f);
+        };
+      }
+
+      // Редактирование текста песни
+      const editLyricsBtn = document.getElementById('editLyricsBtn');
+      const lyricsView = document.getElementById('lyricsView');
+      const lyricsEditBox = document.getElementById('lyricsEditBox');
+      const lyricsTextarea = document.getElementById('lyricsTextarea');
+      if (editLyricsBtn && lyricsView && lyricsEditBox && lyricsTextarea) {
+        editLyricsBtn.onclick = () => {
+          const track = getCurrentTrack();
+          if (!track) { showToast('Сначала выбери трек'); return; }
+          lyricsTextarea.value = track.lyrics || '';
+          lyricsView.classList.add('hidden');
+          lyricsEditBox.classList.remove('hidden');
+          lyricsEditBox.classList.add('flex');
+        };
+        document.getElementById('cancelLyricsBtn').onclick = () => {
+          lyricsEditBox.classList.add('hidden');
+          lyricsEditBox.classList.remove('flex');
+          lyricsView.classList.remove('hidden');
+        };
+        document.getElementById('saveLyricsBtn').onclick = () => {
+          const track = getCurrentTrack();
+          if (track) {
+            track.lyrics = lyricsTextarea.value;
+            saveState();
+            updateLyricsPanel();
+            updateNowPlayingModal();
+            showToast('Текст сохранён');
+          }
+          lyricsEditBox.classList.add('hidden');
+          lyricsEditBox.classList.remove('flex');
+          lyricsView.classList.remove('hidden');
+        };
+      }
+
+      // Профиль: сохранение, аватарка, баннер, вход/выход
+      const profileAvatarFile = document.getElementById('profileAvatarFile');
+      if (profileAvatarFile) {
+        profileAvatarFile.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            state.profile.avatarType = 'image';
+            state.profile.avatarImage = r.result;
+            renderProfileEditPreviews();
+          };
+          r.readAsDataURL(f);
+        };
+      }
+      const profileBannerFile = document.getElementById('profileBannerFile');
+      if (profileBannerFile) {
+        profileBannerFile.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            state.profile.bannerImage = r.result;
+            showToast('Баннер выбран — нажми Сохранить');
+          };
+          r.readAsDataURL(f);
+        };
+      }
+      const resetBannerBtn = document.getElementById('resetBannerBtn');
+      if (resetBannerBtn) {
+        resetBannerBtn.onclick = () => {
+          state.profile.bannerImage = '';
+          saveState();
+          if (state.currentView === 'profile') renderTrackList();
+          showToast('Баннер сброшен');
+        };
+      }
+      const profileEditForm = document.getElementById('profileEditForm');
+      if (profileEditForm) {
+        profileEditForm.onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('profileNameInput').value.trim();
+          state.profile.name = name || 'ГОСТЬ';
+          state.profile.password = document.getElementById('profilePasswordInput').value;
+          state.profile.lockOnStart = document.getElementById('profileLockOnStart').checked;
+          state.profile.googleClientId = document.getElementById('googleClientIdInput').value.trim();
+          state.profile.registered = true;
+          state.isLocked = false;
+          saveState();
+          updateHeaderProfileUI();
+          closeAuthModal();
+          if (state.currentView === 'profile') renderTrackList();
+          showToast('Профиль сохранён!');
+        };
+      }
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) {
+        loginForm.onsubmit = (e) => {
+          e.preventDefault();
+          const pass = document.getElementById('loginPasswordInput').value;
+          if (pass === state.profile.password) {
+            state.isLocked = false;
+            updateHeaderProfileUI();
+            closeAuthModal();
+            if (state.currentView === 'profile') renderTrackList();
+            showToast(`С возвращением, ${state.profile.name}!`);
+          } else {
+            showToast('Неверный пароль / PIN');
+          }
+        };
+      }
+      const continueAsGuestBtn = document.getElementById('continueAsGuestBtn');
+      if (continueAsGuestBtn) {
+        continueAsGuestBtn.onclick = () => {
+          state.isLocked = true;
+          updateHeaderProfileUI();
+          closeAuthModal();
+          showToast('Вход в режиме гостя');
+        };
+      }
+      const lockProfileNowBtn = document.getElementById('lockProfileNowBtn');
+      if (lockProfileNowBtn) {
+        lockProfileNowBtn.onclick = () => {
+          if (state.profile.password) {
+            state.isLocked = true;
+            updateHeaderProfileUI();
+            openAuthModal('login');
+          } else {
+            closeAuthModal();
+            showToast('Сначала задай пароль в профиле');
+          }
+        };
+      }
+
+      // Синхронизация ползунка громкости при старте
+      const volSlider = document.getElementById('volumeSlider');
+      const volText = document.getElementById('volumeText');
+      if (volSlider && volText) {
+        volSlider.value = state.volume;
+        volText.textContent = state.volume + '%';
+      }
+    }
+
+    window.onload = () => {
+      loadState();
+      updateHeaderProfileUI();
+      initVisualizer();
+      renderEqSliders();
+      setupEvents();
+      renderTagBar();
+      renderQueue();
+      updateHeader();
+      renderTrackList();
+      updatePlayerBar();
+      updateVolumeGain();
+      hydrateSavedAudioFiles();
+      startTimers();
+      initPwaSupport();
+      if (state.profile.registered && state.profile.password && state.profile.lockOnStart) {
+        state.isLocked = true;
+        updateHeaderProfileUI();
+        openAuthModal('login');
+      }
+    };
+
+    // Встроенный PWA-манифест и кнопка установки приложения
+    function initPwaSupport() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" style="shape-rendering:crispEdges"><rect width="16" height="16" fill="#e08982"/><rect x="2" y="2" width="12" height="12" fill="#161117"/><rect x="3" y="3" width="10" height="5" fill="#82b37d"/><rect x="3" y="9" width="5" height="4" fill="#7c7191"/><rect x="8" y="9" width="5" height="4" fill="#f0e9df"/><rect x="5" y="5" width="2" height="2" fill="#161117"/><rect x="9" y="5" width="2" height="2" fill="#161117"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        const manifest = {
+          name: 'VOXELIFY — Музыкальный плеер',
+          short_name: 'VOXELIFY',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#1d181e',
+          theme_color: '#1d181e',
+          icons: [{ src: iconUrl, sizes: '128x128', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        console.warn('Manifest init error:', e);
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) {
+          installBtn.classList.remove('hidden');
+          installBtn.classList.add('flex');
+        }
+      });
+      if (installBtn) {
+        installBtn.onclick = async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('flex');
+          } else {
+            showToast('Нажми кнопку ↓ чтобы скачать VOXELIFY.html');
+          }
+        };
+      }
+    }
+  </script>
+</body>
+</html>
